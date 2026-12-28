@@ -16,3 +16,13 @@ Rules (enforced by `tools/audit/check_no_drift.py`):
   [docs/DIVERGENCE_LEDGER.md](../docs/DIVERGENCE_LEDGER.md).
 - Patches never touch generated code (`RecompiledFuncs/`, `RecompiledPatches/`, `generated/`).
 - Patches never add forbidden compiler flags.
+
+Run `python tools/upstream/apply_patches.py` after recursively initialising submodules.
+Use the submodule directory name for `<component>`. To disambiguate repeated names,
+use its path relative to `external/HarvestMoon64Recomp` under `patches/`.
+Patch numbers must be unique within a component and determine application order.
+
+The tool prepares the disposable `build/worktree` tree from local pinned checkouts.
+An unchanged queue reuses a clean result. A changed queue prepares a fresh tree before
+replacing the old one. Keep local work outside this directory. Any patch conflict leaves
+the previous tree in place and returns an error.

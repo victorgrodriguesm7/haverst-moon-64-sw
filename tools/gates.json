@@ -15,6 +15,12 @@
       "command": ["{python}", "tools/audit/check_repo_hygiene.py"]
     },
     {
+      "id": "G0-licenses",
+      "name": "Combined binary licences",
+      "milestone": "M0",
+      "command": ["{python}", "tools/audit/check_licenses.py"]
+    },
+    {
       "id": "G1-pins",
       "name": "Upstream pins",
       "milestone": "M0",

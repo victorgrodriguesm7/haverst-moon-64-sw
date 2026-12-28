@@ -1,51 +1,250 @@
 {
-  "$comment": "Exact pins. tools/audit/check_pins.py verifies these against the git index. Bump only in a dedicated PR (ADR-0003).",
+  "$comment": "Exact recursive gitlink pins. Licence evidence is in licenses.json. Bump only in a dedicated PR (ADR-0003).",
   "recorded": "2026-12-28",
   "pins": [
     {
       "path": "external/HarvestMoon64Recomp",
       "url": "https://github.com/HarvestMoon64Recomp/HarvestMoon64Recomp.git",
-      "sha": "1048c0f60d35e68a31ebe9493bf083cbed43af7d",
-      "license": "GPL-3.0"
-    },
-    {
-      "parent": "external/HarvestMoon64Recomp",
-      "path": "lib/N64ModernRuntime",
-      "url": "https://github.com/Smash64Recomp/N64ModernRuntime.git",
-      "sha": "610e8365d5196bc1b2e385ce384633e53958048c",
-      "license": "GPL-3.0"
-    },
-    {
-      "parent": "external/HarvestMoon64Recomp",
-      "path": "lib/rt64",
-      "url": "https://github.com/SrBananaMan/rt64.git",
-      "sha": "422bbb12b2c3e2bf9dfc2f53431a119d44df3cb4",
-      "license": "MIT"
-    },
-    {
-      "parent": "external/HarvestMoon64Recomp",
-      "path": "lib/RecompFrontend",
-      "url": "https://github.com/Smash64Recomp/RecompFrontend",
-      "sha": "a4a2545b642d0ec166872a9fea708a9dfe0aff97",
-      "license": "TO-VERIFY-M0"
-    },
-    {
-      "parent": "external/HarvestMoon64Recomp",
-      "path": "lib/hm64-decomp",
-      "url": "https://github.com/harvestwhisperer/hm64-decomp",
-      "sha": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
-      "license": "TO-VERIFY-M0"
+      "sha": "1048c0f60d35e68a31ebe9493bf083cbed43af7d"
     },
     {
       "parent": "external/HarvestMoon64Recomp",
       "path": "HarvestMoon64RecompSyms",
       "url": "https://github.com/HarvestMoon64Recomp/HarvestMoon64RecompSyms",
-      "sha": "9a9d853a2d91465d94f66334050bec3560d52755",
-      "license": "TO-VERIFY-M0"
+      "sha": "9a9d853a2d91465d94f66334050bec3560d52755"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp",
+      "path": "lib/N64ModernRuntime",
+      "url": "https://github.com/Smash64Recomp/N64ModernRuntime.git",
+      "sha": "610e8365d5196bc1b2e385ce384633e53958048c"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/N64ModernRuntime",
+      "path": "N64Recomp",
+      "url": "https://github.com/N64Recomp/N64Recomp",
+      "sha": "598ce2080004a5672d604dceadbda436045307b7"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp",
+      "path": "lib/ELFIO",
+      "url": "https://github.com/serge1/ELFIO",
+      "sha": "ad8b641f9682b6091ba8b9f7c8152255c1a2c803"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp",
+      "path": "lib/fmt",
+      "url": "https://github.com/fmtlib/fmt",
+      "sha": "407c905e45ad75fc29bf0f9bb7c5c2fd3475976f"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp",
+      "path": "lib/rabbitizer",
+      "url": "https://github.com/Decompollaborate/rabbitizer",
+      "sha": "e0d8003047938e2ec3697eaf8d61a84d11d17b43"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp",
+      "path": "lib/sljit",
+      "url": "https://github.com/zherczeg/sljit",
+      "sha": "f6326087b3404efb07c6d3deed97b3c3b8098c0c"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp",
+      "path": "lib/tomlplusplus",
+      "url": "https://github.com/marzer/tomlplusplus",
+      "sha": "1f7884e59165e517462f922e7b6de131bd9844f3"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/N64ModernRuntime",
+      "path": "thirdparty/miniz",
+      "url": "https://github.com/richgel999/miniz",
+      "sha": "8573fd7cd6f49b262a0ccc447f3c6acfc415e556"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/N64ModernRuntime",
+      "path": "thirdparty/o1heap",
+      "url": "https://github.com/N64Recomp/o1heap",
+      "sha": "a124b850791db2a33f7354d2b0aa7da821cef6f5"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/N64ModernRuntime",
+      "path": "thirdparty/xxHash",
+      "url": "https://github.com/Cyan4973/xxHash.git",
+      "sha": "ac3a25da3d957d9ef3e4114d9f8332d34ce83a46"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp",
+      "path": "lib/RecompFrontend",
+      "url": "https://github.com/Smash64Recomp/RecompFrontend",
+      "sha": "a4a2545b642d0ec166872a9fea708a9dfe0aff97"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/RecompFrontend",
+      "path": "recompui/lib/RmlUi",
+      "url": "https://github.com/mikke89/RmlUi",
+      "sha": "7a06f27db04fe5d13a5dacc19b2b4544673a4eca"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/RecompFrontend",
+      "path": "recompui/lib/freetype-windows-binaries",
+      "url": "https://github.com/ubawurinna/freetype-windows-binaries/",
+      "sha": "9124a2073f3a7055726be46bab1d54bf14f68f63"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/RecompFrontend",
+      "path": "recompui/lib/lunasvg",
+      "url": "https://github.com/sammycage/lunasvg",
+      "sha": "83c58df8103dc7dca423dfd824992af94d49bed6"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp",
+      "path": "lib/hm64-decomp",
+      "url": "https://github.com/harvestwhisperer/hm64-decomp",
+      "sha": "127e4d02236f914d542d3ed576f5df2f8fb167fe"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp",
+      "path": "lib/rt64",
+      "url": "https://github.com/SrBananaMan/rt64.git",
+      "sha": "422bbb12b2c3e2bf9dfc2f53431a119d44df3cb4"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/ddspp",
+      "url": "https://github.com/redorav/ddspp.git",
+      "sha": "21ca0c4319dfd5a161c5f2a0c406e8f60194ea6c"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/dxc",
+      "url": "https://github.com/rt64/dxc-bin",
+      "sha": "cc15e715ee378a4f675b335bd1071ff105873fc8"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/hlslpp",
+      "url": "https://github.com/redorav/hlslpp",
+      "sha": "6f5274c66132e8f951c400103d897582b8f21491"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/im3d",
+      "url": "https://github.com/john-chapman/im3d",
+      "sha": "d03941725fd0bd08c78c46e3e5b0265526e9d060"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/imgui",
+      "url": "https://github.com/ocornut/imgui",
+      "sha": "ed73ef4e84c9488256c5710de6ff1ebc2c9a8496"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/implot",
+      "url": "https://github.com/epezent/implot",
+      "sha": "09e2ba71766e25d88053a2173936c9d1043bae42"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/mupen64plus-core",
+      "url": "https://github.com/mupen64plus/mupen64plus-core",
+      "sha": "860fac3fbae94194a392c1d9857e185eda6d083e"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/mupen64plus-win32-deps",
+      "url": "https://github.com/mupen64plus/mupen64plus-win32-deps",
+      "sha": "de8111fdcb89144abc16c85650ce4e21e028bfb5"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/nativefiledialog-extended",
+      "url": "https://github.com/btzy/nativefiledialog-extended",
+      "sha": "17b6e8ce219c0677f94b63636abb9296b28841ca"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/plume",
+      "url": "https://github.com/renderbag/plume.git",
+      "sha": "d890ac899e505fb30040e037a4037cdeca68f033"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume",
+      "path": "contrib/D3D12MemoryAllocator",
+      "url": "https://github.com/GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator",
+      "sha": "9ef66bc14edd10dee0de3a545b98578363552f66"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume",
+      "path": "contrib/Vulkan-Headers",
+      "url": "https://github.com/KhronosGroup/Vulkan-Headers",
+      "sha": "2fa203425eb4af9dfc6b03f97ef72b0b5bcb8350"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume",
+      "path": "contrib/VulkanMemoryAllocator",
+      "url": "https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator",
+      "sha": "29b35ea4232688c0f42cdff0c10848290760a417"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume",
+      "path": "contrib/volk",
+      "url": "https://github.com/zeux/volk",
+      "sha": "be3dbd49bf77052665e96b6c7484af855e7e5f67"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/re-spirv",
+      "url": "https://github.com/rt64/re-spirv",
+      "sha": "5d6b756ee62760f71b65d37e41a0b5a3dab90507"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/re-spirv",
+      "path": "external/SPIRV-Headers",
+      "url": "https://github.com/KhronosGroup/SPIRV-Headers",
+      "sha": "f013f08e4455bcc1f0eed8e3dd5e2009682656d9"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/spirv-cross",
+      "url": "https://github.com/KhronosGroup/SPIRV-Cross.git",
+      "sha": "6173e24b31f09a0c3217103a130e74c4ddec14a6"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/stb",
+      "url": "https://github.com/nothings/stb",
+      "sha": "ae721c50eaf761660b4f90cc590453cdb0c2acd0"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/xxHash",
+      "url": "https://github.com/Cyan4973/xxHash",
+      "sha": "1864a50c9b5cf8500d8e9e61ed92aa0dd3772750"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp/lib/rt64",
+      "path": "src/contrib/zstd",
+      "url": "https://github.com/facebook/zstd",
+      "sha": "0ff651dd876823b99fa5c5f53292be28381aee9b"
     }
   ],
   "toolchain": {
-    "devkitA64_image": "TO-PIN-M0 (image@sha256:...)",
-    "libnx": "TO-PIN-M0"
+    "devkitA64_image": "devkitpro/devkita64:20260219@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282",
+    "libnx": "4.12.0-1",
+    "packages_linux_amd64": {
+      "devkitA64": "r29.2-1",
+      "devkita64-gcc": "15.2.0-7",
+      "devkita64-newlib": "4.6.0.20260123-4",
+      "switch-sdl2": "2.28.5-4",
+      "switch-freetype": "2.13.3-1",
+      "switch-zlib": "1.3.1-1",
+      "switch-mesa": "20.1.0-5",
+      "switch-libdrm_nouveau": "1.0.1-2",
+      "switch-bzip2": "1.0.8-1",
+      "switch-libpng": "1.6.48-1",
+      "switch-curl": "7.69.1-5"
+    }
   }
 }

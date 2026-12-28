@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     failed = []
     for g in selected:
         cmd = [c.replace("{python}", sys.executable) for c in g["command"]]
-        print(f"=== {g['id']}: {g['name']}")
+        print(f"=== {g['id']}: {g['name']}", flush=True)
         rc = subprocess.run(cmd, cwd=str(REPO_ROOT)).returncode
         if rc != 0:
             failed.append(g["id"])

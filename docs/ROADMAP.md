@@ -28,15 +28,15 @@ pixel.** Graphics are the highest-risk area, so they are isolated behind a decis
 **Goal:** a repository where drift is mechanically hard from the first commit.
 
 Scope:
-- Repo skeleton, AGENTS.md, ADRs 0001–0003, gates, ledger, PR/issue templates. ✅ (bootstrap)
-- `external/HarvestMoon64Recomp` pinned; transitive pins recorded in `manifests/upstream-pins.json`. ✅ (top level) / ☐ (recursive init)
-- `manifests/rom-manifest.json`: SHA-1/SHA-256/size of the supported NA ROM (`.z64`), cross-checked
-  against upstream's `rom_hash` and a public dat (No-Intro). ☐
-- `tools/rom/verify_rom.py` (byte-order detection + hash check). ✅ (needs pinned hashes)
-- `tools/upstream/apply_patches.py` (verify pins, apply queue into `build/worktree`). ☐
-- `tools/audit/check_licenses.py` + `manifests/licenses.json` for every component in the combined binary. ☐
-- `docker/devkita64.Dockerfile` pinned by digest (devkitA64, libnx, portlibs: SDL2, freetype, zlib, mesa if needed). ☐
-- CI running G0, G1 (pins), G2. ✅ (workflow) / ☐ (licences)
+- Repo skeleton, AGENTS.md, ADRs 0001–0003, gates, ledger, PR/issue templates. ✅
+- `external/HarvestMoon64Recomp` pinned; all 38 transitive pins recorded in `manifests/upstream-pins.json`. ✅
+- `manifests/rom-manifest.json`: SHA-1/SHA-256/MD5/size of the supported NA ROM (`.z64`), cross-checked
+  against upstream's `rom_hash` (`XXH3-64`) and No-Intro dat. ✅
+- `tools/rom/verify_rom.py` (byte-order detection + hash check). ✅
+- `tools/upstream/apply_patches.py` (verify pins, apply queue into `build/worktree`). ✅
+- `tools/audit/check_licenses.py` + `manifests/licenses.json` for every component in the combined binary (`RecompFrontend` excluded as `desktop-only`). ✅
+- `docker/devkita64.Dockerfile` pinned by digest (devkitA64, libnx, portlibs). ✅
+- CI running G0, G0-licenses, G1 (pins), G2. ✅
 
 Out of scope: any build of the game.
 

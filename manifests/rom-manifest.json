@@ -1,21 +1,27 @@
 {
-  "$comment": "Identity of the only supported ROM. Hashes are of the big-endian .z64 form. Fill in M0 via `python tools/rom/verify_rom.py --print <rom>` and cross-check with the sources below. Never commit the ROM itself.",
+  "$comment": "Hashes are of the big-endian .z64 form. Recorded with python tools/rom/verify_rom.py --print <rom> against the local dump.",
   "title": "Harvest Moon 64 (USA)",
   "format": "z64",
-  "status": "unpinned",
-  "size": null,
-  "sha1": null,
-  "sha256": null,
-  "md5": null,
+  "status": "pinned",
+  "size": 16777216,
+  "sha1": "90631460f1876a14849df0541d534012b410a34c",
+  "sha256": "15c570120bfaa97b4580762f5ee5939a56ba054e696925ea81ccfa55a022d2a6",
+  "md5": "6da848a70d83ece130d274124760928e",
   "cross_checks": {
     "upstream_rom_hash": {
       "value": "0x68b2c3755c527305",
-      "source": "external/HarvestMoon64Recomp/src/main/main.cpp (`.rom_hash`) @ 1048c0f60d35e68a31ebe9493bf083cbed43af7d",
-      "note": "Upstream runtime check value; algorithm and input (compressed vs decompressed ROM) to be confirmed in M0."
+      "algorithm": "XXH3-64",
+      "source": "https://github.com/HarvestMoon64Recomp/HarvestMoon64Recomp/blob/1048c0f60d35e68a31ebe9493bf083cbed43af7d/src/main/main.cpp#L374",
+      "implementation": "https://github.com/Smash64Recomp/N64ModernRuntime/blob/610e8365d5196bc1b2e385ce384633e53958048c/librecomp/src/recomp.cpp#L164-L167",
+      "note": "Matched on the local ROM bytes. Upstream pads to a multiple of four and normalises to big endian before hashing in select_rom. The local z64 dump needed neither transformation."
     },
     "public_dat": {
-      "value": null,
-      "source": "No-Intro Nintendo 64 dat (record name and version here)"
+      "source": "https://data.spludlow.co.uk/no-intro/no-intro/Nintendo%20-%20Nintendo%2064%20%28BigEndian%29/Harvest%20Moon%2064%20%28USA%29",
+      "dat": "No-Intro Nintendo - Nintendo 64 (BigEndian), snapshot 2026-07-28, record 0274",
+      "size": 16777216,
+      "sha1": "90631460f1876a14849df0541d534012b410a34c",
+      "md5": "6da848a70d83ece130d274124760928e",
+      "crc32": "decdc0ad"
     }
   }
 }

@@ -1,0 +1,644 @@
+{
+  "$comment": "M0 source-based inventory of the pinned upstream link graph and candidate Switch portlibs. No Switch link map exists yet. Reconcile the selected components and per-file notices with the first link map before distribution.",
+  "binary_license": "GPL-3.0-only",
+  "policy_source": "https://www.gnu.org/licenses/quick-guide-gplv3.html",
+  "components": [
+    {
+      "component": "HM64SW",
+      "scope": "binary",
+      "license": "GPL-3.0-only",
+      "sources": [
+        "LICENSE"
+      ]
+    },
+    {
+      "component": "HarvestMoon64Recomp host code and authored patches",
+      "scope": "binary",
+      "license": "GPL-3.0-only",
+      "sources": [
+        "external/HarvestMoon64Recomp/LICENSE",
+        "external/HarvestMoon64Recomp/CMakeLists.txt"
+      ],
+      "pin": "external/HarvestMoon64Recomp",
+      "revision": "1048c0f60d35e68a31ebe9493bf083cbed43af7d",
+      "note": "Recompiled ROM content is derived from the locally supplied ROM and is outside the distributable software licence grant."
+    },
+    {
+      "component": "HarvestMoon64RecompSyms",
+      "scope": "build-only",
+      "license": "NOASSERTION",
+      "sources": [
+        "external/HarvestMoon64Recomp/HarvestMoon64RecompSyms/hm64.us.syms.toml"
+      ],
+      "pin": "external/HarvestMoon64Recomp/HarvestMoon64RecompSyms",
+      "revision": "9a9d853a2d91465d94f66334050bec3560d52755",
+      "note": "Symbol descriptions supplied to N64Recomp. No standalone licence file at the pin."
+    },
+    {
+      "component": "hm64-decomp",
+      "scope": "reference-only",
+      "license": "NOASSERTION",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/hm64-decomp/README.md"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/hm64-decomp",
+      "revision": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "note": "No standalone licence file at the pin. The pinned CMake target does not compile this source tree."
+    },
+    {
+      "component": "N64ModernRuntime (librecomp and ultramodern)",
+      "scope": "binary",
+      "license": "GPL-3.0-only",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/COPYING",
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/CMakeLists.txt"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/N64ModernRuntime",
+      "revision": "610e8365d5196bc1b2e385ce384633e53958048c"
+    },
+    {
+      "component": "N64Recomp, SymbolLists and LiveRecomp",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp/LICENSE",
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp/CMakeLists.txt"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp",
+      "revision": "598ce2080004a5672d604dceadbda436045307b7"
+    },
+    {
+      "component": "ELFIO",
+      "scope": "build-only",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp/lib/ELFIO/LICENSE.txt"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp/lib/ELFIO",
+      "revision": "ad8b641f9682b6091ba8b9f7c8152255c1a2c803"
+    },
+    {
+      "component": "fmt",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp/lib/fmt/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp/lib/fmt",
+      "revision": "407c905e45ad75fc29bf0f9bb7c5c2fd3475976f"
+    },
+    {
+      "component": "rabbitizer",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp/lib/rabbitizer/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp/lib/rabbitizer",
+      "revision": "e0d8003047938e2ec3697eaf8d61a84d11d17b43"
+    },
+    {
+      "component": "sljit",
+      "scope": "binary",
+      "license": "BSD-2-Clause",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp/lib/sljit/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp/lib/sljit",
+      "revision": "f6326087b3404efb07c6d3deed97b3c3b8098c0c"
+    },
+    {
+      "component": "tomlplusplus",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp/lib/tomlplusplus/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp/lib/tomlplusplus",
+      "revision": "1f7884e59165e517462f922e7b6de131bd9844f3"
+    },
+    {
+      "component": "miniz (N64ModernRuntime)",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/thirdparty/miniz/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/thirdparty/miniz",
+      "revision": "8573fd7cd6f49b262a0ccc447f3c6acfc415e556"
+    },
+    {
+      "component": "o1heap (N64ModernRuntime)",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/thirdparty/o1heap/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/thirdparty/o1heap",
+      "revision": "a124b850791db2a33f7354d2b0aa7da821cef6f5"
+    },
+    {
+      "component": "xxHash (N64ModernRuntime)",
+      "scope": "binary",
+      "license": "BSD-2-Clause",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/thirdparty/xxHash/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/N64ModernRuntime/thirdparty/xxHash",
+      "revision": "ac3a25da3d957d9ef3e4114d9f8332d34ce83a46"
+    },
+    {
+      "component": "RecompFrontend (recompui and recompinput)",
+      "scope": "desktop-only",
+      "license": "NOASSERTION",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/RecompFrontend/CMakeLists.txt",
+        "external/HarvestMoon64Recomp/lib/RecompFrontend/CONTRIBUTING.md",
+        "https://github.com/N64Recomp/RecompFrontend/pull/49",
+        "https://github.com/N64Recomp/RecompFrontend/compare/2ddbfc8adcfe9ba26520441f14488861fdcefef7...Smash64Recomp:a4a2545b642d0ec166872a9fea708a9dfe0aff97"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/RecompFrontend",
+      "revision": "a4a2545b642d0ec166872a9fea708a9dfe0aff97",
+      "note": "Excluded from the Switch binary (used only in the upstream PC build for oracle O1). The pinned Smash64Recomp fork lacks a project-level licence grant; do not move to binary/conditional-binary unless its GPL-3.0 grant is established."
+    },
+    {
+      "component": "RmlUi Core, Debugger and bundled containers",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/RecompFrontend/recompui/lib/RmlUi/LICENSE.txt",
+        "external/HarvestMoon64Recomp/lib/RecompFrontend/recompui/lib/RmlUi/Include/RmlUi/Core/Containers/LICENSE.txt",
+        "external/HarvestMoon64Recomp/lib/RecompFrontend/recompui/lib/RmlUi/CMakeLists.txt"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/RecompFrontend/recompui/lib/RmlUi",
+      "revision": "7a06f27db04fe5d13a5dacc19b2b4544673a4eca"
+    },
+    {
+      "component": "FreeType Windows binaries",
+      "scope": "desktop-only",
+      "license": "FTL",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/RecompFrontend/recompui/lib/freetype-windows-binaries/LICENSE.TXT"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/RecompFrontend/recompui/lib/freetype-windows-binaries",
+      "revision": "9124a2073f3a7055726be46bab1d54bf14f68f63"
+    },
+    {
+      "component": "LunaSVG and bundled PlutoVG",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/RecompFrontend/recompui/lib/lunasvg/LICENSE",
+        "external/HarvestMoon64Recomp/lib/RecompFrontend/recompui/lib/lunasvg/plutovg/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/RecompFrontend/recompui/lib/lunasvg",
+      "revision": "83c58df8103dc7dca423dfd824992af94d49bed6"
+    },
+    {
+      "component": "RT64",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/LICENSE",
+        "external/HarvestMoon64Recomp/lib/rt64/CMakeLists.txt"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64",
+      "revision": "422bbb12b2c3e2bf9dfc2f53431a119d44df3cb4"
+    },
+    {
+      "component": "ddspp",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/ddspp/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/ddspp",
+      "revision": "21ca0c4319dfd5a161c5f2a0c406e8f60194ea6c"
+    },
+    {
+      "component": "DXC host tools",
+      "scope": "build-only",
+      "license": "NOASSERTION",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/dxc/inc/dxcapi.h"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/dxc",
+      "revision": "cc15e715ee378a4f675b335bd1071ff105873fc8",
+      "note": "The pinned binary bundle lacks a top-level notice. RT64 also has a Windows-only dxcompiler link."
+    },
+    {
+      "component": "hlslpp",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/hlslpp/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/hlslpp",
+      "revision": "6f5274c66132e8f951c400103d897582b8f21491"
+    },
+    {
+      "component": "Im3d",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/im3d/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/im3d",
+      "revision": "d03941725fd0bd08c78c46e3e5b0265526e9d060"
+    },
+    {
+      "component": "Dear ImGui",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/imgui/LICENSE.txt"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/imgui",
+      "revision": "ed73ef4e84c9488256c5710de6ff1ebc2c9a8496"
+    },
+    {
+      "component": "ImPlot",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/implot/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/implot",
+      "revision": "09e2ba71766e25d88053a2173936c9d1043bae42"
+    },
+    {
+      "component": "Mupen64Plus core",
+      "scope": "reference-only",
+      "license": "GPL-2.0-only",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/mupen64plus-core/LICENSES",
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/mupen64plus-core/src/api/m64p_types.h"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/mupen64plus-core",
+      "revision": "860fac3fbae94194a392c1d9857e185eda6d083e",
+      "note": "The core is not linked by the static RT64 target. Its include search path is listed in RT64 CMake and m64p_types.h itself permits GPLv2 or later."
+    },
+    {
+      "component": "Mupen64Plus Windows dependencies (SDL2 and host tools)",
+      "scope": "desktop-only",
+      "license": "Zlib",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/mupen64plus-win32-deps/SDL2-2.26.3/COPYING.txt"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/mupen64plus-win32-deps",
+      "revision": "de8111fdcb89144abc16c85650ce4e21e028bfb5",
+      "note": "Licence shown is for the SDL2 library used in the Windows configuration. The bundle also contains other separately licensed host tools."
+    },
+    {
+      "component": "Native File Dialog Extended",
+      "scope": "binary",
+      "license": "Zlib",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/nativefiledialog-extended/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/nativefiledialog-extended",
+      "revision": "17b6e8ce219c0677f94b63636abb9296b28841ca"
+    },
+    {
+      "component": "Plume",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume/LICENSE",
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume/CMakeLists.txt"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume",
+      "revision": "d890ac899e505fb30040e037a4037cdeca68f033"
+    },
+    {
+      "component": "D3D12 Memory Allocator",
+      "scope": "desktop-only",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume/contrib/D3D12MemoryAllocator/LICENSE.txt"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume/contrib/D3D12MemoryAllocator",
+      "revision": "9ef66bc14edd10dee0de3a545b98578363552f66"
+    },
+    {
+      "component": "Vulkan Headers",
+      "scope": "binary",
+      "license": "Apache-2.0",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume/contrib/Vulkan-Headers/LICENSE.md"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume/contrib/Vulkan-Headers",
+      "revision": "2fa203425eb4af9dfc6b03f97ef72b0b5bcb8350"
+    },
+    {
+      "component": "Vulkan Memory Allocator",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume/contrib/VulkanMemoryAllocator/LICENSE.txt"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume/contrib/VulkanMemoryAllocator",
+      "revision": "29b35ea4232688c0f42cdff0c10848290760a417"
+    },
+    {
+      "component": "volk",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume/contrib/volk/LICENSE.md"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/plume/contrib/volk",
+      "revision": "be3dbd49bf77052665e96b6c7484af855e7e5f67"
+    },
+    {
+      "component": "re-spirv",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/re-spirv/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/re-spirv",
+      "revision": "5d6b756ee62760f71b65d37e41a0b5a3dab90507"
+    },
+    {
+      "component": "SPIR-V Headers (headers used by re-spirv)",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/re-spirv/external/SPIRV-Headers/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/re-spirv/external/SPIRV-Headers",
+      "revision": "f013f08e4455bcc1f0eed8e3dd5e2009682656d9"
+    },
+    {
+      "component": "SPIRV-Cross (macOS shader conversion tool)",
+      "scope": "build-only",
+      "license": "Apache-2.0",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/spirv-cross/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/spirv-cross",
+      "revision": "6173e24b31f09a0c3217103a130e74c4ddec14a6"
+    },
+    {
+      "component": "stb image and image write",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/stb/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/stb",
+      "revision": "ae721c50eaf761660b4f90cc590453cdb0c2acd0",
+      "note": "MIT option selected."
+    },
+    {
+      "component": "xxHash (RT64)",
+      "scope": "binary",
+      "license": "BSD-2-Clause",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/xxHash/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/xxHash",
+      "revision": "1864a50c9b5cf8500d8e9e61ed92aa0dd3772750"
+    },
+    {
+      "component": "Zstandard library",
+      "scope": "binary",
+      "license": "BSD-3-Clause",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/zstd/LICENSE"
+      ],
+      "pin": "external/HarvestMoon64Recomp/lib/rt64/src/contrib/zstd",
+      "revision": "0ff651dd876823b99fa5c5f53292be28381aee9b",
+      "note": "BSD option selected."
+    },
+    {
+      "component": "nlohmann/json",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/thirdparty/json/json.hpp",
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/N64Recomp/lib/tomlplusplus/vendor/json.hpp",
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/json/json.hpp"
+      ]
+    },
+    {
+      "component": "moodycamel ConcurrentQueue",
+      "scope": "binary",
+      "license": "BSD-2-Clause",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/thirdparty/concurrentqueue/concurrentqueue.h"
+      ]
+    },
+    {
+      "component": "sse2neon",
+      "scope": "conditional-binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/N64ModernRuntime/thirdparty/sse2neon/sse2neon.h"
+      ]
+    },
+    {
+      "component": "GamepadMotionHelpers",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/RecompFrontend/lib/GamepadMotionHelpers/LICENSE"
+      ]
+    },
+    {
+      "component": "SlotMap",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/RecompFrontend/lib/SlotMap/README.md"
+      ]
+    },
+    {
+      "component": "RT64 vendored miniz",
+      "scope": "binary",
+      "license": "MIT",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/rt64/src/contrib/miniz/miniz.c"
+      ]
+    },
+    {
+      "component": "Courier Prime Code (RmlUi Debugger embedded fonts)",
+      "scope": "embedded-font",
+      "license": "OFL-1.1",
+      "sources": [
+        "external/HarvestMoon64Recomp/lib/RecompFrontend/recompui/lib/RmlUi/Source/Debugger/LICENSE.txt"
+      ]
+    },
+    {
+      "component": "PromptFont",
+      "scope": "external-asset",
+      "license": "OFL-1.1",
+      "sources": [
+        "external/HarvestMoon64Recomp/assets/promptfont/LICENSE.txt"
+      ]
+    },
+    {
+      "component": "Funhouse",
+      "scope": "external-asset",
+      "license": "NOASSERTION",
+      "sources": [
+        "external/HarvestMoon64Recomp/src/main/main.cpp"
+      ],
+      "note": "funhouse.ttf is loaded from external assets. No grant verified for redistribution."
+    },
+    {
+      "component": "Suplexmentary Comic NC",
+      "scope": "external-asset",
+      "license": "NOASSERTION",
+      "sources": [
+        "external/HarvestMoon64Recomp/src/main/main.cpp"
+      ],
+      "note": "Suplexmentary Comic NC.ttf is loaded from external assets. No grant verified for redistribution."
+    },
+    {
+      "component": "Mapbox gzip-hpp",
+      "scope": "binary",
+      "license": "BSD-2-Clause",
+      "sources": [
+        "external/HarvestMoon64Recomp/cmake/FetchZlib.cmake",
+        "https://github.com/mapbox/gzip-hpp/blob/7546b35aba5917154a0e9ae43f804b57d22bb966/LICENSE.md"
+      ]
+    },
+    {
+      "component": "zlib (upstream CMake fetch)",
+      "scope": "binary",
+      "license": "Zlib",
+      "sources": [
+        "external/HarvestMoon64Recomp/cmake/FetchZlib.cmake",
+        "https://github.com/madler/zlib/blob/v1.3.2/LICENSE"
+      ]
+    },
+    {
+      "component": "devkitA64 host toolchain meta-package",
+      "scope": "build-only",
+      "license": "GPL-3.0-or-later",
+      "sources": [
+        "https://github.com/devkitPro/buildscripts/releases"
+      ],
+      "package": "devkitA64",
+      "revision": "r29.2-1"
+    },
+    {
+      "component": "GCC target runtime (libgcc, libstdc++ and libatomic)",
+      "scope": "binary",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "sources": [
+        "https://gcc.gnu.org/runtime-library-exception.html",
+        "https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html"
+      ],
+      "package": "devkita64-gcc",
+      "revision": "15.2.0-7"
+    },
+    {
+      "component": "newlib (AArch64 bare-metal runtime)",
+      "scope": "binary",
+      "license": "LicenseRef-Newlib-Target-Notices",
+      "sources": [
+        "https://github.com/devkitPro/newlib/blob/master/COPYING.NEWLIB"
+      ],
+      "package": "devkita64-newlib",
+      "revision": "4.6.0.20260123-4",
+      "note": "Examine per-file notices when matching the target link map. COPYING.NEWLIB is a collection of notices with target-specific clauses."
+    },
+    {
+      "component": "libnx",
+      "scope": "binary",
+      "license": "ISC",
+      "sources": [
+        "https://github.com/switchbrew/libnx/blob/v4.12.0/LICENSE.md"
+      ],
+      "package": "libnx",
+      "revision": "4.12.0-1"
+    },
+    {
+      "component": "SDL 2 for Switch",
+      "scope": "conditional-binary",
+      "license": "Zlib",
+      "sources": [
+        "https://github.com/libsdl-org/SDL/blob/release-2.28.5/COPYING.txt",
+        "https://github.com/devkitPro/pacman-packages/blob/master/switch/SDL2/PKGBUILD"
+      ],
+      "package": "switch-sdl2",
+      "revision": "2.28.5-4",
+      "note": "The SDL2 grant is in its source release. The recipe identifies the Switch patch and Mesa dependency but still carries the old LGPL package label."
+    },
+    {
+      "component": "FreeType for Switch",
+      "scope": "conditional-binary",
+      "license": "FTL",
+      "sources": [
+        "https://gitlab.freedesktop.org/freetype/freetype/-/blob/VER-2-13-3/docs/FTL.TXT"
+      ],
+      "package": "switch-freetype",
+      "revision": "2.13.3-1",
+      "note": "FreeType License option selected. The package also offers GPLv2 or later."
+    },
+    {
+      "component": "zlib portlib",
+      "scope": "conditional-binary",
+      "license": "Zlib",
+      "sources": [
+        "https://github.com/madler/zlib/blob/v1.3.1/LICENSE"
+      ],
+      "package": "switch-zlib",
+      "revision": "1.3.1-1"
+    },
+    {
+      "component": "Mesa for Switch",
+      "scope": "conditional-binary",
+      "license": "MIT",
+      "sources": [
+        "https://docs.mesa3d.org/license.html",
+        "https://github.com/devkitPro/pacman-packages/blob/master/switch/mesa/PKGBUILD"
+      ],
+      "package": "switch-mesa",
+      "revision": "20.1.0-5"
+    },
+    {
+      "component": "libdrm_nouveau for Switch",
+      "scope": "conditional-binary",
+      "license": "MIT",
+      "sources": [
+        "https://github.com/devkitPro/pacman-packages/blob/master/switch/libdrm_nouveau/PKGBUILD"
+      ],
+      "package": "switch-libdrm_nouveau",
+      "revision": "1.0.1-2"
+    },
+    {
+      "component": "bzip2 portlib",
+      "scope": "conditional-binary",
+      "license": "bzip2-1.0.6",
+      "sources": [
+        "https://sourceware.org/bzip2/"
+      ],
+      "package": "switch-bzip2",
+      "revision": "1.0.8-1"
+    },
+    {
+      "component": "libpng portlib",
+      "scope": "conditional-binary",
+      "license": "libpng-2.0",
+      "sources": [
+        "https://github.com/glennrp/libpng/blob/v1.6.48/LICENSE"
+      ],
+      "package": "switch-libpng",
+      "revision": "1.6.48-1"
+    },
+    {
+      "component": "libcurl portlib",
+      "scope": "conditional-binary",
+      "license": "curl",
+      "sources": [
+        "https://github.com/curl/curl/blob/curl-7_69_1/COPYING"
+      ],
+      "package": "switch-curl",
+      "revision": "7.69.1-5"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ artifacts, generated recompiled code, oversized files, or fixtures carrying raw 
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -23,6 +24,30 @@ FORBIDDEN_DIRS = {"RecompiledFuncs", "RecompiledPatches", "generated", "build", 
 # First 4 bytes of an N64 ROM in z64 / v64 / n64 byte orders.
 N64_MAGICS = {b"\x80\x37\x12\x40", b"\x37\x80\x40\x12", b"\x40\x12\x37\x80"}
 MAX_FIXTURE_STRING = 64  # hashes are 16 hex chars; anything long is a smuggled blob
+ROM_MANIFEST = REPO_ROOT / "manifests" / "rom-manifest.json"
+UPSTREAM_MAIN = REPO_ROOT / "external" / "HarvestMoon64Recomp" / "src" / "main" / "main.cpp"
+
+
+def check_rom_manifest(report: Report) -> None:
+    try:
+        rom = json.loads(ROM_MANIFEST.read_text(encoding="utf-8"))
+        if rom["status"] != "pinned" or rom["format"] != "z64":
+            raise ValueError("expected a pinned z64 ROM")
+        if type(rom["size"]) is not int or rom["size"] < 4 or rom["size"] % 4:
+            raise ValueError("invalid ROM size")
+        for key, length in (("sha1", 40), ("sha256", 64), ("md5", 32)):
+            if not re.fullmatch(rf"[a-f0-9]{{{length}}}", rom[key]):
+                raise ValueError(f"invalid {key} digest")
+        dat = rom["cross_checks"]["public_dat"]
+        if any(rom[key] != dat[key] for key in ("size", "sha1", "md5")) or not dat["source"]:
+            raise ValueError("ROM identity differs from the cited DAT record")
+        upstream = rom["cross_checks"]["upstream_rom_hash"]
+        source = UPSTREAM_MAIN.read_text(encoding="utf-8")
+        expected = re.findall(r"\.rom_hash\s*=\s*(0x[a-fA-F0-9]+)ULL\b", source)
+        if upstream["algorithm"] != "XXH3-64" or upstream["value"] not in expected:
+            raise ValueError("ROM hash differs from the upstream game entry")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        report.error("rom-manifest", rel(ROM_MANIFEST), str(exc))
 
 
 def check_fixture(path: Path, report: Report) -> None:
@@ -49,6 +74,7 @@ def check_fixture(path: Path, report: Report) -> None:
 def main() -> int:
     enable_utf8_stdout()
     report = Report("G0 repo hygiene")
+    check_rom_manifest(report)
     for path in candidate_files():
         r = rel(path)
         parts = set(Path(r).parts[:-1])
