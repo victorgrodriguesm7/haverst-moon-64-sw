@@ -1,0 +1,26 @@
+name: gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true   # top level only; transitive pins are verified from the index
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run active quality gates
+        run: python tools/check.py
+      - name: List gate status
+        if: always()
+        run: python tools/check.py --list

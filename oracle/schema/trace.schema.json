@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/victorgrodriguesm7/haverst-moon-64-sw/oracle/schema/trace.schema.json",
+  "title": "Oracle trace line (JSON Lines: first line is a header, then one record per sync point)",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["type", "route", "oracle", "rom_sha1", "pins"],
+      "properties": {
+        "type": { "const": "header" },
+        "route": { "type": "string" },
+        "oracle": { "enum": ["O1", "O2", "O3"] },
+        "rom_sha1": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "pins": { "type": "object", "description": "Commit SHAs of every component of the producing build" },
+        "build": { "type": "object", "description": "Compiler, flags, host triple" },
+        "tolerances": {
+          "type": "object",
+          "description": "Semantic mode only (O2). Field name -> max absolute difference. Reviewed like code.",
+          "additionalProperties": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["frame"],
+      "properties": {
+        "frame": { "type": "integer", "minimum": 0, "description": "VI sync point index" },
+        "checkpoint": { "type": "string", "description": "Route checkpoint label, if this frame is one" },
+        "rdram_xxh3": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+        "regions": {
+          "type": "object",
+          "description": "Optional per-region hashes, name -> xxh3 hex",
+          "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{16}$" }
+        },
+        "audio": {
+          "type": "array",
+          "description": "xxh3 of each RSP audio task output buffer completed in this frame",
+          "items": { "type": "string", "pattern": "^[0-9a-f]{16}$" }
+        },
+        "fields": {
+          "type": "object",
+          "description": "Decoded scalar game-state fields defined in oracle/fields.json",
+          "additionalProperties": { "type": ["integer", "number", "boolean"] }
+        }
+      },
+      "additionalProperties": false
+    }
+  ]
+}

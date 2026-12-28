@@ -1,0 +1,54 @@
+{
+  "$comment": "Declares the current milestone. tools/check.py runs every gate whose milestone <= current. Advance only when the current milestone's exit gates are green.",
+  "current_milestone": "M0",
+  "gates": [
+    {
+      "id": "SELFTEST",
+      "name": "Tooling self-tests",
+      "milestone": "M0",
+      "command": ["{python}", "-m", "unittest", "discover", "-s", "tests/tools", "-t", ".", "-q"]
+    },
+    {
+      "id": "G0",
+      "name": "Repo hygiene",
+      "milestone": "M0",
+      "command": ["{python}", "tools/audit/check_repo_hygiene.py"]
+    },
+    {
+      "id": "G1-pins",
+      "name": "Upstream pins",
+      "milestone": "M0",
+      "command": ["{python}", "tools/audit/check_pins.py"]
+    },
+    {
+      "id": "G2",
+      "name": "Anti-drift lint",
+      "milestone": "M0",
+      "command": ["{python}", "tools/audit/check_no_drift.py"]
+    },
+    {
+      "id": "G3a",
+      "name": "Determinism (same build twice)",
+      "milestone": "M1",
+      "command": ["{python}", "tools/oracle/run_route.py", "--all", "--twice"]
+    },
+    {
+      "id": "G3b",
+      "name": "Host lockstep vs O1 fixtures",
+      "milestone": "M1",
+      "command": ["{python}", "tools/oracle/run_route.py", "--all", "--compare", "oracle/fixtures/o1"]
+    },
+    {
+      "id": "G1-repro",
+      "name": "Reproducible NRO build",
+      "milestone": "M2",
+      "command": ["{python}", "tools/build/repro.py"]
+    },
+    {
+      "id": "G5",
+      "name": "Render parity",
+      "milestone": "M4",
+      "command": ["{python}", "tools/oracle/render_diff.py", "--all"]
+    }
+  ]
+}

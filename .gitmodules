@@ -1,0 +1,3 @@
+[submodule "external/HarvestMoon64Recomp"]
+	path = external/HarvestMoon64Recomp
+	url = https://github.com/HarvestMoon64Recomp/HarvestMoon64Recomp.git

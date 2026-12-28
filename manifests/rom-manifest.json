@@ -1,0 +1,21 @@
+{
+  "$comment": "Identity of the only supported ROM. Hashes are of the big-endian .z64 form. Fill in M0 via `python tools/rom/verify_rom.py --print <rom>` and cross-check with the sources below. Never commit the ROM itself.",
+  "title": "Harvest Moon 64 (USA)",
+  "format": "z64",
+  "status": "unpinned",
+  "size": null,
+  "sha1": null,
+  "sha256": null,
+  "md5": null,
+  "cross_checks": {
+    "upstream_rom_hash": {
+      "value": "0x68b2c3755c527305",
+      "source": "external/HarvestMoon64Recomp/src/main/main.cpp (`.rom_hash`) @ 1048c0f60d35e68a31ebe9493bf083cbed43af7d",
+      "note": "Upstream runtime check value; algorithm and input (compressed vs decompressed ROM) to be confirmed in M0."
+    },
+    "public_dat": {
+      "value": null,
+      "source": "No-Intro Nintendo 64 dat (record name and version here)"
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "$comment": "Exact pins. tools/audit/check_pins.py verifies these against the git index. Bump only in a dedicated PR (ADR-0003).",
+  "recorded": "2026-12-28",
+  "pins": [
+    {
+      "path": "external/HarvestMoon64Recomp",
+      "url": "https://github.com/HarvestMoon64Recomp/HarvestMoon64Recomp.git",
+      "sha": "1048c0f60d35e68a31ebe9493bf083cbed43af7d",
+      "license": "GPL-3.0"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp",
+      "path": "lib/N64ModernRuntime",
+      "url": "https://github.com/Smash64Recomp/N64ModernRuntime.git",
+      "sha": "610e8365d5196bc1b2e385ce384633e53958048c",
+      "license": "GPL-3.0"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp",
+      "path": "lib/rt64",
+      "url": "https://github.com/SrBananaMan/rt64.git",
+      "sha": "422bbb12b2c3e2bf9dfc2f53431a119d44df3cb4",
+      "license": "MIT"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp",
+      "path": "lib/RecompFrontend",
+      "url": "https://github.com/Smash64Recomp/RecompFrontend",
+      "sha": "a4a2545b642d0ec166872a9fea708a9dfe0aff97",
+      "license": "TO-VERIFY-M0"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp",
+      "path": "lib/hm64-decomp",
+      "url": "https://github.com/harvestwhisperer/hm64-decomp",
+      "sha": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "license": "TO-VERIFY-M0"
+    },
+    {
+      "parent": "external/HarvestMoon64Recomp",
+      "path": "HarvestMoon64RecompSyms",
+      "url": "https://github.com/HarvestMoon64Recomp/HarvestMoon64RecompSyms",
+      "sha": "9a9d853a2d91465d94f66334050bec3560d52755",
+      "license": "TO-VERIFY-M0"
+    }
+  ],
+  "toolchain": {
+    "devkitA64_image": "TO-PIN-M0 (image@sha256:...)",
+    "libnx": "TO-PIN-M0"
+  }
+}

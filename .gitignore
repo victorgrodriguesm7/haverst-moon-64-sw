@@ -1,0 +1,48 @@
+# --- Never commit game data (see AGENTS.md §1.4) ---
+*.z64
+*.n64
+*.v64
+*.rom
+*.bin
+*.sav
+*.eep
+*.sra
+*.fla
+*.mpk
+*.srm
+*.keys
+roms/
+
+# --- Generated code (rebuilt from the user's ROM) ---
+RecompiledFuncs/
+RecompiledPatches/
+generated/
+
+# --- Build outputs ---
+build/
+build-*/
+dist/
+out/
+*.nro
+*.nsp
+*.nacp
+*.elf
+*.map
+*.o
+*.a
+
+# --- Oracle local cache (full-fidelity artifacts derived from the ROM) ---
+oracle/cache/
+*.rdram
+*.framebuffer
+*.wav
+*.png.ref
+
+# --- Python / editors / OS ---
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
