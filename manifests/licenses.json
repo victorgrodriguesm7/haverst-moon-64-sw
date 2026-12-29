@@ -279,6 +279,15 @@
       "note": "The core is not linked by the static RT64 target. Its include search path is listed in RT64 CMake and m64p_types.h itself permits GPLv2 or later."
     },
     {
+      "component": "Mupen64Plus-Next Libretro core (O2)",
+      "scope": "reference-only",
+      "license": "GPL-2.0-only",
+      "sources": [
+        "https://github.com/libretro/mupen64plus-libretro-nx/blob/8623e490a8773fcb6c10f424cebbdb0ac44e88ea/LICENSE"
+      ],
+      "note": "Built and loaded by the standalone O2 recorder. Outside the shipped game and runtime."
+    },
+    {
       "component": "Mupen64Plus Windows dependencies (SDL2 and host tools)",
       "scope": "desktop-only",
       "license": "Zlib",

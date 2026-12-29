@@ -1,0 +1,993 @@
+From 9c7771781ad67d930d244b24e828adb20708b4bd Mon Sep 17 00:00:00 2001
+From: HM64SW Patch Queue <patches@hm64sw.invalid>
+Date: Mon, 28 Dec 2026 08:53:15 -0300
+Subject: [PATCH] Add compile-time VI-driven oracle mode
+
+Ledger-Id: DL-0001
+---
+ CMakeLists.txt                |   5 +
+ ultramodern/CMakeLists.txt    |   6 +
+ ultramodern/src/audio.cpp     |  35 +++++
+ ultramodern/src/events.cpp    | 100 ++++++++++----
+ ultramodern/src/input.cpp     |  35 ++++-
+ ultramodern/src/mesgqueue.cpp |  69 +++++++++-
+ ultramodern/src/oracle.cpp    | 253 ++++++++++++++++++++++++++++++++++
+ ultramodern/src/oracle.hpp    |  15 ++
+ ultramodern/src/threads.cpp   |  64 +++++++--
+ ultramodern/src/timer.cpp     |  54 ++++++++
+ 10 files changed, 591 insertions(+), 45 deletions(-)
+ create mode 100644 ultramodern/src/oracle.cpp
+ create mode 100644 ultramodern/src/oracle.hpp
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 3ad8355..14b442c 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -5,5 +5,10 @@ project(N64ModernRuntime)
+ set(CMAKE_CXX_STANDARD 20)
+ set(CMAKE_CXX_STANDARD_REQUIRED True)
+ 
++set(HM64SW_ORACLE "0" CACHE STRING "Enable the HM64SW oracle (0 or 1)")
++if(NOT HM64SW_ORACLE MATCHES "^[01]$")
++    message(FATAL_ERROR "HM64SW_ORACLE must be 0 or 1")
++endif()
++
+ add_subdirectory(ultramodern)
+ add_subdirectory(librecomp)
+diff --git a/ultramodern/CMakeLists.txt b/ultramodern/CMakeLists.txt
+index 5593172..7a2569a 100644
+--- a/ultramodern/CMakeLists.txt
++++ b/ultramodern/CMakeLists.txt
+@@ -30,6 +30,12 @@ target_include_directories(ultramodern PUBLIC
+     "${PROJECT_SOURCE_DIR}/../thirdparty/sse2neon"
+ )
+ 
++if(HM64SW_ORACLE STREQUAL "1")
++    target_sources(ultramodern PRIVATE src/oracle.cpp)
++    target_compile_definitions(ultramodern PRIVATE HM64SW_ORACLE=1)
++    target_include_directories(ultramodern PRIVATE "${PROJECT_SOURCE_DIR}/../thirdparty/xxHash")
++endif()
++
+ target_compile_options(ultramodern PRIVATE
+ #    -Wall
+ #    -Wextra
+diff --git a/ultramodern/src/audio.cpp b/ultramodern/src/audio.cpp
+index 3198be0..7a1096a 100644
+--- a/ultramodern/src/audio.cpp
++++ b/ultramodern/src/audio.cpp
+@@ -1,9 +1,26 @@
++#if HM64SW_ORACLE == 1
++#include "oracle.hpp"
++#endif
++
+ #include "ultramodern/ultra64.h"
+ #include "ultramodern/ultramodern.hpp"
+ #include <cassert>
++#include <algorithm>
+ 
+ static uint32_t sample_rate = 48000;
+ 
++#if HM64SW_ORACLE == 1
++// Measure AI queue depth in sample frames scaled by the VI rate.
++static uint64_t pending_audio;
++static uint64_t audio_frame;
++
++static void update_oracle_audio() {
++    uint64_t elapsed = ultramodern::oracle::frame() - audio_frame;
++    pending_audio -= std::min(pending_audio, elapsed * sample_rate);
++    audio_frame += elapsed;
++}
++#endif
++
+ static ultramodern::audio_callbacks_t audio_callbacks;
+ 
+ void ultramodern::set_audio_callbacks(const ultramodern::audio_callbacks_t& callbacks) {
+@@ -16,6 +33,11 @@ void ultramodern::init_audio() {
+ }
+ 
+ void ultramodern::set_audio_frequency(uint32_t freq) {
++#if HM64SW_ORACLE == 1
++    if (oracle::active()) {
++        update_oracle_audio();
++    }
++#endif
+     if (audio_callbacks.set_frequency) {
+         audio_callbacks.set_frequency(freq);
+     }
+@@ -26,6 +48,13 @@ void ultramodern::queue_audio_buffer(RDRAM_ARG PTR(int16_t) audio_data_, uint32_
+     // Ensure that the byte count is an integer multiple of samples.
+     assert((byte_count & 1) == 0);
+ 
++#if HM64SW_ORACLE == 1
++    if (oracle::active()) {
++        update_oracle_audio();
++        pending_audio += uint64_t(byte_count / (2 * sizeof(int16_t))) * 60;
++        return;
++    }
++#endif
+     // Calculate the number of samples from the number of bytes.
+     uint32_t sample_count = byte_count / sizeof(int16_t);
+ 
+@@ -46,6 +75,12 @@ float buffer_offset_frames = 0.5f;
+ uint32_t ultramodern::get_remaining_audio_bytes() {
+     // Get the number of remaining buffered audio bytes.
+     uint32_t buffered_byte_count;
++#if HM64SW_ORACLE == 1
++    if (oracle::active()) {
++        update_oracle_audio();
++        buffered_byte_count = (pending_audio / 60) * 2 * sizeof(int16_t);
++    } else
++#endif
+     if (audio_callbacks.get_frames_remaining != nullptr) {
+         buffered_byte_count = audio_callbacks.get_frames_remaining() * 2 * sizeof(int16_t);
+     }
+diff --git a/ultramodern/src/events.cpp b/ultramodern/src/events.cpp
+index 17d7a47..1b8fd52 100644
+--- a/ultramodern/src/events.cpp
++++ b/ultramodern/src/events.cpp
+@@ -1,3 +1,7 @@
++#if HM64SW_ORACLE == 1
++#include "oracle.hpp"
++#endif
++
+ #include <thread>
+ #include <atomic>
+ #include <chrono>
+@@ -26,6 +30,9 @@ void ultramodern::events::set_callbacks(const ultramodern::events::callbacks_t&
+ 
+ struct SpTaskAction {
+     OSTask task;
++#if HM64SW_ORACLE == 1
++    moodycamel::LightweightSemaphore* completed = nullptr;
++#endif
+ };
+ 
+ struct ScreenUpdateAction {
+@@ -184,6 +191,40 @@ extern moodycamel::LightweightSemaphore graphics_shutdown_ready;
+ 
+ void set_dummy_vi(bool odd);
+ 
++static void deliver_vi(int& remaining_retraces) {
++    // Update VI registers and swap VI modes.
++    events_context.vi.update_vi();
++
++    // If the game has started, handle sending VI and AI events.
++    if (ultramodern::is_game_started()) {
++        remaining_retraces--;
++        
++        std::lock_guard lock{ events_context.message_mutex };
++        ViState* cur_state = events_context.vi.get_cur_state();
++        if (remaining_retraces == 0) {
++            if (cur_state->mq != NULLPTR) {
++                // Send a message to the VI queue, and do not set it to be requeued if the queue was full.
++                // The worst case scenario is that the game misses a VI message and has to wait a little longer for the next. 
++                ultramodern::enqueue_external_message_src(cur_state->mq, cur_state->msg, false, ultramodern::EventMessageSource::Vi);
++            }
++            remaining_retraces = cur_state->retrace_count;
++        }
++        if (events_context.ai.mq != NULLPTR) {
++            // Send a message to the VI queue, and do not set it to be requeued if the queue was full for the same reason as the VI message above.
++            ultramodern::enqueue_external_message_src(events_context.ai.mq, events_context.ai.msg, false, ultramodern::EventMessageSource::Ai);
++        }
++    }
++}
++
++#if HM64SW_ORACLE == 1
++void ultramodern::oracle::advance_events() {
++    static int remaining_retraces = 1;
++    ++total_vis;
++    events_context.action_queue.enqueue(ScreenUpdateAction{ events_context.vi.regs });
++    deliver_vi(remaining_retraces);
++}
++#endif
++
+ void vi_thread_func() {
+     ultramodern::set_native_thread_name("VI Thread");
+     // This thread should be prioritized over every other thread in the application, as it's what allows
+@@ -231,28 +272,7 @@ void vi_thread_func() {
+         // Doing this before the VI update is equivalent to updating the screen after the previous frame's scanout finished.
+         events_context.action_queue.enqueue(ScreenUpdateAction{ events_context.vi.regs });
+ 
+-        // Update VI registers and swap VI modes.
+-        events_context.vi.update_vi();
+-
+-        // If the game has started, handle sending VI and AI events.
+-        if (ultramodern::is_game_started()) {
+-            remaining_retraces--;
+-            
+-            std::lock_guard lock{ events_context.message_mutex };
+-            ViState* cur_state = events_context.vi.get_cur_state();
+-            if (remaining_retraces == 0) {
+-                if (cur_state->mq != NULLPTR) {
+-                    // Send a message to the VI queue, and do not set it to be requeued if the queue was full.
+-                    // The worst case scenario is that the game misses a VI message and has to wait a little longer for the next. 
+-                    ultramodern::enqueue_external_message_src(cur_state->mq, cur_state->msg, false, ultramodern::EventMessageSource::Vi);
+-                }
+-                remaining_retraces = cur_state->retrace_count;
+-            }
+-            if (events_context.ai.mq != NULLPTR) {
+-                // Send a message to the VI queue, and do not set it to be requeued if the queue was full for the same reason as the VI message above.
+-                ultramodern::enqueue_external_message_src(events_context.ai.mq, events_context.ai.msg, false, ultramodern::EventMessageSource::Ai);
+-            }
+-        }
++        deliver_vi(remaining_retraces);
+ 
+         if (events_callbacks.vi_callback != nullptr) {
+             events_callbacks.vi_callback();
+@@ -382,6 +402,11 @@ void gfx_thread_func(uint8_t* rdram, moodycamel::LightweightSemaphore* thread_re
+                 // TODO hook the parsed event up to the actual parsing point when a callback is added to RT64.
+                 ultramodern::extensions::on_displaylist_parsed(displaylist);
+                 ultramodern::extensions::on_displaylist_completed(displaylist);
++#if HM64SW_ORACLE == 1
++                if (task_action->completed != nullptr) {
++                    task_action->completed->signal();
++                }
++#endif
+                 // printf("Renderer ProcessDList time: %d us\n", static_cast<u32>(std::chrono::duration_cast<std::chrono::microseconds>(renderer_end - renderer_start).count()));
+             }
+             else if (const auto* screen_update_action = std::get_if<ScreenUpdateAction>(&action)) {
+@@ -565,6 +590,25 @@ extern "C" PTR(void) osViGetCurrentFramebuffer() {
+ void ultramodern::submit_rsp_task(RDRAM_ARG PTR(OSTask) task_) {
+     OSTask* task = TO_PTR(OSTask, task_);
+ 
++#if HM64SW_ORACLE == 1
++    if (oracle::active()) {
++        if (task->t.type == M_GFXTASK) {
++            moodycamel::LightweightSemaphore completed;
++            events_context.action_queue.enqueue(SpTaskAction{ *task, &completed });
++            completed.wait();
++        } else {
++            if (!rsp::run_task(PASS_RDRAM task)) {
++                ULTRAMODERN_QUICK_EXIT();
++            }
++            if (task->t.type == M_AUDTASK) {
++                oracle::hash_audio_task(rdram, *task);
++            }
++            sp_complete();
++        }
++        return;
++    }
++#endif
++
+     // Send gfx tasks to the graphics action queue
+     if (task->t.type == M_GFXTASK) {
+         events_context.action_queue.enqueue(SpTaskAction{ *task });
+@@ -582,6 +626,9 @@ void ultramodern::send_si_message() {
+ void ultramodern::init_events(RDRAM_ARG ultramodern::renderer::WindowHandle window_handle) {
+     moodycamel::LightweightSemaphore gfx_thread_ready;
+     moodycamel::LightweightSemaphore task_thread_ready;
++#if HM64SW_ORACLE == 1
++    oracle::initialize();
++#endif
+     events_context.rdram = rdram;
+     events_context.sp.gfx_thread = std::thread{ gfx_thread_func, rdram, &gfx_thread_ready, window_handle };
+     events_context.sp.task_thread = std::thread{ task_thread_func, rdram, &task_thread_ready };
+@@ -619,12 +666,19 @@ void ultramodern::init_events(RDRAM_ARG ultramodern::renderer::WindowHandle wind
+         throw std::runtime_error("Failed to initialize the renderer");
+     }
+ 
++#if HM64SW_ORACLE == 1
++    if (oracle::active()) {
++        return;
++    }
++#endif
+     events_context.vi.thread = std::thread{ vi_thread_func };
+ }
+ 
+ void ultramodern::join_event_threads() {
+     events_context.sp.gfx_thread.join();
+-    events_context.vi.thread.join();
++    if (events_context.vi.thread.joinable()) {
++        events_context.vi.thread.join();
++    }
+ 
+     // Send a null RSP task to indicate that the RSP task thread should exit.
+     events_context.sp_task_queue.enqueue(nullptr);
+diff --git a/ultramodern/src/input.cpp b/ultramodern/src/input.cpp
+index 23228c7..287e846 100644
+--- a/ultramodern/src/input.cpp
++++ b/ultramodern/src/input.cpp
+@@ -1,3 +1,7 @@
++#if HM64SW_ORACLE == 1
++#include "oracle.hpp"
++#endif
++
+ #include <cassert>
+ #include <cmath>
+ 
+@@ -72,6 +76,13 @@ static void __osContGetInitData(u8* pattern, OSContStatus *data) {
+     for (int controller = 0; controller < max_controllers; controller++) {
+         ultramodern::input::connected_device_info_t device_info{};
+ 
++#if HM64SW_ORACLE == 1
++        if (ultramodern::oracle::active()) {
++            if (controller == 0) {
++                device_info.connected_device = ultramodern::input::Device::Controller;
++            }
++        } else
++#endif
+         if (input_callbacks.get_connected_device_info != nullptr) {
+             device_info = input_callbacks.get_connected_device_info(controller);
+         }
+@@ -116,10 +127,15 @@ extern "C" s32 osContStartQuery(RDRAM_ARG PTR(OSMesgQueue) mq) {
+ }
+ 
+ extern "C" s32 osContStartReadData(RDRAM_ARG PTR(OSMesgQueue) mq) {
+-    if (input_callbacks.poll_input != nullptr) {
+-        input_callbacks.poll_input();
++#if HM64SW_ORACLE == 1
++    if (!ultramodern::oracle::active())
++#endif
++    {
++        if (input_callbacks.poll_input != nullptr) {
++            input_callbacks.poll_input();
++        }
++        update_poll_time();
+     }
+-    update_poll_time();
+ 
+     ultramodern::send_si_message();
+ 
+@@ -163,6 +179,14 @@ void convert_to_n64_range(float x, float y, int8_t& stick_x, int8_t& stick_y) {
+ 
+ extern "C" void osContGetReadData(OSContPad *data) {
+     for (int controller = 0; controller < max_controllers; controller++) {
++#if HM64SW_ORACLE == 1
++        if (ultramodern::oracle::active()) {
++            if (!ultramodern::oracle::read_pad(controller, data[controller])) {
++                data[controller].err_no = CONT_NO_RESPONSE_ERROR;
++            }
++            continue;
++        }
++#endif
+         uint16_t buttons = 0;
+         float x = 0.0f;
+         float y = 0.0f;
+@@ -195,6 +219,11 @@ s32 osMotorInit(RDRAM_ARG PTR(OSMesgQueue) mq, PTR(OSPfs) pfs_, int channel) {
+     pfs->status = 0;
+ 
+     ultramodern::input::connected_device_info_t device_info{};
++#if HM64SW_ORACLE == 1
++    if (ultramodern::oracle::active()) {
++        return channel == 0 ? PFS_ERR_NOPACK : PFS_ERR_CONTRFAIL;
++    }
++#endif
+     if (input_callbacks.get_connected_device_info != nullptr) {
+         device_info = input_callbacks.get_connected_device_info(channel);
+     }
+diff --git a/ultramodern/src/mesgqueue.cpp b/ultramodern/src/mesgqueue.cpp
+index 9944a02..ef06e0c 100644
+--- a/ultramodern/src/mesgqueue.cpp
++++ b/ultramodern/src/mesgqueue.cpp
+@@ -1,3 +1,9 @@
++#if HM64SW_ORACLE == 1
++#include "oracle.hpp"
++#include <deque>
++#include <mutex>
++#endif
++
+ #include <bitset>
+ #include <thread>
+ 
+@@ -16,6 +22,37 @@ struct QueuedMessage {
+ static moodycamel::BlockingConcurrentQueue<QueuedMessage> external_messages {};
+ std::bitset<32> requeue_enabled;
+ 
++#if HM64SW_ORACLE == 1
++static std::mutex oracle_message_mutex;
++static std::deque<QueuedMessage> oracle_messages;
++#endif
++
++static void queue_message(const QueuedMessage& message) {
++#if HM64SW_ORACLE == 1
++    if (ultramodern::oracle::active()) {
++        std::lock_guard lock{oracle_message_mutex};
++        oracle_messages.push_back(message);
++        return;
++    }
++#endif
++    external_messages.enqueue(message);
++}
++
++static bool try_pop_message(QueuedMessage& message) {
++#if HM64SW_ORACLE == 1
++    if (ultramodern::oracle::active()) {
++        std::lock_guard lock{oracle_message_mutex};
++        if (oracle_messages.empty()) {
++            return false;
++        }
++        message = oracle_messages.front();
++        oracle_messages.pop_front();
++        return true;
++    }
++#endif
++    return external_messages.try_dequeue(message);
++}
++
+ void ultramodern::set_message_queue_control(const ultramodern::MessageQueueControl& mqc) {
+     requeue_enabled.reset();
+     requeue_enabled.set(static_cast<int>(EventMessageSource::Timer), mqc.requeue_timer);
+@@ -28,11 +65,11 @@ void ultramodern::set_message_queue_control(const ultramodern::MessageQueueContr
+ }
+ 
+ void ultramodern::enqueue_external_message_src(PTR(OSMesgQueue) mq, OSMesg msg, bool jam, EventMessageSource src) {
+-    external_messages.enqueue({mq, msg, jam, requeue_enabled[static_cast<int>(src)]});
++    queue_message({mq, msg, jam, requeue_enabled[static_cast<int>(src)]});
+ }
+ 
+ void ultramodern::enqueue_external_message(PTR(OSMesgQueue) mq, OSMesg msg, bool jam, bool requeue_if_blocked) {
+-    external_messages.enqueue({mq, msg, jam, requeue_if_blocked});
++    queue_message({mq, msg, jam, requeue_if_blocked});
+ }
+ 
+ bool do_send(RDRAM_ARG PTR(OSMesgQueue) mq_, OSMesg msg, bool jam, bool block);
+@@ -40,29 +77,47 @@ bool do_send(RDRAM_ARG PTR(OSMesgQueue) mq_, OSMesg msg, bool jam, bool block);
+ void dequeue_external_messages(RDRAM_ARG1) {
+     QueuedMessage to_send;
+     std::vector<QueuedMessage> requeued_messages{};
+-    while (external_messages.try_dequeue(to_send)) {
++    while (try_pop_message(to_send)) {
+         if (!do_send(PASS_RDRAM to_send.mq, to_send.mesg, to_send.jam, false) && to_send.requeue_if_blocked) {
+             requeued_messages.push_back(to_send);
+         }
+     }
+     for (QueuedMessage& cur_mesg : requeued_messages) {
+-        external_messages.enqueue(cur_mesg);
++        queue_message(cur_mesg);
+     }
+ }
+ 
+ void ultramodern::wait_for_external_message(RDRAM_ARG1) {
+     QueuedMessage to_send;
+-    external_messages.wait_dequeue(to_send);
++#if HM64SW_ORACLE == 1
++    if (oracle::active()) {
++        while (!try_pop_message(to_send)) {
++            oracle::finish_vi(rdram);
++            oracle::tick_vi();
++            oracle::advance_events();
++            oracle::advance_timers(PASS_RDRAM1);
++        }
++    } else
++#endif
++    {
++        external_messages.wait_dequeue(to_send);
++    }
+     if (!do_send(PASS_RDRAM to_send.mq, to_send.mesg, to_send.jam, false) && to_send.requeue_if_blocked) {
+-        external_messages.enqueue(to_send);
++        queue_message(to_send);
+     }
+ }
+ 
+ void ultramodern::wait_for_external_message_timed(RDRAM_ARG u32 millis) {
++#if HM64SW_ORACLE == 1
++    if (oracle::active()) {
++        wait_for_external_message(PASS_RDRAM1);
++        return;
++    }
++#endif
+     QueuedMessage to_send;
+     if (external_messages.wait_dequeue_timed(to_send, std::chrono::milliseconds{millis})) {
+         if (!do_send(PASS_RDRAM to_send.mq, to_send.mesg, to_send.jam, false) && to_send.requeue_if_blocked) {
+-            external_messages.enqueue(to_send);
++            queue_message(to_send);
+         }
+     }
+ }
+diff --git a/ultramodern/src/oracle.cpp b/ultramodern/src/oracle.cpp
+new file mode 100644
+index 0000000..575f8e9
+--- /dev/null
++++ b/ultramodern/src/oracle.cpp
+@@ -0,0 +1,253 @@
++#include "oracle.hpp"
++
++#include <bit>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <fstream>
++#include <limits>
++#include <map>
++#include <stdexcept>
++#include <string>
++#include <vector>
++
++#include "json/json.hpp"
++#define XXH_INLINE_ALL
++#include "xxhash.h"
++
++namespace ultramodern::oracle {
++namespace {
++using Json = nlohmann::json;
++constexpr size_t rdram_size = 8 * 1024 * 1024;
++constexpr size_t region_size = 256 * 1024;
++
++struct InputRun {
++    uint64_t end;
++    OSContPad pad;
++};
++enum class Type { U8, U16, U32, S32, F32 };
++struct Field {
++    std::string name;
++    size_t offset;
++    Type type;
++};
++
++std::vector<InputRun> runs;
++std::map<uint64_t, std::string> checkpoints;
++std::vector<Field> fields;
++std::ofstream trace;
++std::vector<std::string> audio_hashes;
++uint64_t current_frame;
++size_t current_run;
++
++Json read_json(const char* path) {
++    std::ifstream input(path);
++    if (!input) {
++        throw std::runtime_error(std::string("Cannot open ") + path);
++    }
++    return Json::parse(input);
++}
++
++std::string hex_hash(uint64_t data) {
++    char hex[17];
++    std::snprintf(hex, sizeof(hex), "%016llx", static_cast<unsigned long long>(data));
++    return hex;
++}
++
++std::string hash(const uint8_t* data, size_t size) {
++    return hex_hash(XXH3_64bits(data, size));
++}
++
++uint32_t read_bits(const uint8_t* rdram, size_t offset, size_t size) {
++    // Recompiled RDRAM uses native 32-bit words. Byte addresses within each word are XOR-swizzled.
++    uint32_t value = 0;
++    for (size_t index = 0; index < size; ++index) {
++        value = (value << 8) | rdram[(offset + index) ^ 3];
++    }
++    return value;
++}
++
++Json decode(const Field& field, const uint8_t* rdram) {
++    switch (field.type) {
++        case Type::U8: return read_bits(rdram, field.offset, 1);
++        case Type::U16: return read_bits(rdram, field.offset, 2);
++        case Type::U32: return read_bits(rdram, field.offset, 4);
++        case Type::S32: return std::bit_cast<int32_t>(read_bits(rdram, field.offset, 4));
++        case Type::F32: {
++            float value = std::bit_cast<float>(read_bits(rdram, field.offset, 4));
++            if (!std::isfinite(value)) {
++                throw std::runtime_error("Non-finite oracle field " + field.name);
++            }
++            return value;
++        }
++    }
++    std::abort();
++}
++
++void write_line(const Json& record) {
++    trace << record.dump() << '\n';
++    trace.flush();
++    if (!trace) {
++        std::fprintf(stderr, "Could not write oracle trace\n");
++        std::_Exit(EXIT_FAILURE);
++    }
++}
++}
++
++bool active() {
++    static const bool enabled = std::getenv("HM64SW_ORACLE_ROUTE") != nullptr;
++    return enabled;
++}
++
++void initialize() {
++    if (!active()) {
++        return;
++    }
++    try {
++        const char* settings_path = std::getenv("HM64SW_ORACLE_SETTINGS");
++        const char* trace_path = std::getenv("HM64SW_ORACLE_TRACE");
++        if (settings_path == nullptr || trace_path == nullptr) {
++            throw std::runtime_error("Oracle settings and trace paths are required");
++        }
++        const auto route = read_json(std::getenv("HM64SW_ORACLE_ROUTE"));
++        const auto settings = read_json(settings_path);
++        if (route.at("start") != Json{{"save", "fresh"}, {"config", "default"}}) {
++            throw std::runtime_error("Oracle requires a fresh save and default settings");
++        }
++        uint64_t end = 0;
++        for (const auto& run : route.at("runs")) {
++            int64_t length = run.at("frames").get<int64_t>();
++            auto buttons = run.at("buttons").get<std::string>();
++            size_t parsed = 0;
++            auto button_mask = std::stoul(buttons, &parsed, 16);
++            const auto& stick = run.at("stick");
++            int x = stick.at(0).get<int>();
++            int y = stick.at(1).get<int>();
++            if (length <= 0 || end + uint64_t(length) > std::numeric_limits<uint32_t>::max()
++                    || parsed != buttons.size() || button_mask > UINT16_MAX
++                    || stick.size() != 2 || x < INT8_MIN || x > INT8_MAX || y < INT8_MIN || y > INT8_MAX) {
++                throw std::runtime_error("Invalid oracle input run");
++            }
++            end += length;
++            OSContPad pad{};
++            pad.button = static_cast<uint16_t>(button_mask);
++            pad.stick_x = static_cast<int8_t>(x);
++            pad.stick_y = static_cast<int8_t>(y);
++            runs.push_back({end, pad});
++        }
++        if (runs.empty()) {
++            throw std::runtime_error("Oracle route has no input runs");
++        }
++        for (const auto& checkpoint : route.at("checkpoints")) {
++            auto index = checkpoint.at("frame").get<uint64_t>();
++            if (!index || index > end || !checkpoints.emplace(index, checkpoint.at("label").get<std::string>()).second) {
++                throw std::runtime_error("Invalid or duplicate oracle checkpoint frame");
++            }
++        }
++        const std::map<std::string, Type> types{
++            {"u8", Type::U8}, {"u16", Type::U16}, {"u32", Type::U32},
++            {"s32", Type::S32}, {"f32", Type::F32},
++        };
++        for (const auto& [name, field] : settings.at("fields").items()) {
++            auto type = types.at(field.at("type").get<std::string>());
++            size_t size = type == Type::U8 ? 1 : type == Type::U16 ? 2 : 4;
++            size_t offset = field.at("offset").get<size_t>();
++            if (offset > rdram_size - size || offset % size != 0) {
++                throw std::runtime_error("Invalid offset for oracle field " + name);
++            }
++            fields.push_back({name, offset, type});
++        }
++        trace.open(trace_path, std::ios::out | std::ios::binary | std::ios::trunc);
++        if (!trace) {
++            throw std::runtime_error("Cannot open oracle trace output");
++        }
++        auto header = settings.at("header");
++        header["route"] = route.at("id");
++        header["type"] = "header";
++        write_line(header);
++    } catch (const std::exception& error) {
++        std::fprintf(stderr, "Oracle setup failed: %s\n", error.what());
++        std::_Exit(EXIT_FAILURE);
++    }
++}
++
++uint64_t frame() {
++    return current_frame;
++}
++
++void tick_vi() {
++    ++current_frame;
++    if (current_frame > runs[current_run].end) {
++        ++current_run;
++    }
++}
++
++bool read_pad(unsigned controller, OSContPad& pad) {
++    if (controller != 0) {
++        return false;
++    }
++    pad = runs[current_run].pad;
++    return true;
++}
++
++void hash_audio_task(const uint8_t* rdram, const OSTask& task) {
++    // N_AUDIO n_alSavePull writes consecutive PCM chunks using n_aSaveBuffer with DMEM offset zero.
++    // See hm64-decomp lib/libultra/src/libnaudio/{n_save.c,n_abi.h} and include/PR/abi.h.
++    constexpr uint32_t save_buffer_opcode = 6;
++    constexpr size_t command_size = 2 * sizeof(uint32_t);
++    const size_t start = osVirtualToPhysical(task.t.data_ptr);
++    const size_t length = task.t.data_size;
++    if (start > rdram_size || length > rdram_size - start || length % command_size != 0) {
++        throw std::runtime_error("Audio task command list outside RDRAM or unaligned");
++    }
++    XXH3_state_t state;
++    XXH3_64bits_reset(&state);
++    bool found = false;
++    for (size_t command = start; command < start + length; command += command_size) {
++        uint32_t word = read_bits(rdram, command, sizeof(uint32_t));
++        if ((word >> 24) != save_buffer_opcode || (word & 0xFFF) != 0) {
++            continue;
++        }
++        size_t bytes = (word >> 12) & 0xFFF;
++        size_t destination = read_bits(rdram, command + sizeof(uint32_t), sizeof(uint32_t));
++        if (destination > rdram_size || bytes > rdram_size - destination || (destination | bytes) % 4 != 0) {
++            throw std::runtime_error("Audio task PCM outside RDRAM or unaligned");
++        }
++        XXH3_64bits_update(&state, rdram + destination, bytes);
++        found = true;
++    }
++    if (found) {
++        audio_hashes.push_back(hex_hash(XXH3_64bits_digest(&state)));
++    }
++}
++
++void finish_vi(const uint8_t* rdram) {
++    if (current_frame == 0) {
++        return;
++    }
++    Json decoded = Json::object();
++    for (const auto& field : fields) {
++        decoded[field.name] = decode(field, rdram);
++    }
++    Json regions = Json::object();
++    for (size_t offset = 0; offset < rdram_size; offset += region_size) {
++        char name[16];
++        std::snprintf(name, sizeof(name), "%06zx-%06zx", offset, offset + region_size - 1);
++        regions[name] = hash(rdram + offset, region_size);
++    }
++    Json record{
++        {"frame", current_frame}, {"rdram_xxh3", hash(rdram, rdram_size)},
++        {"regions", std::move(regions)}, {"fields", std::move(decoded)}, {"audio", audio_hashes},
++    };
++    if (auto checkpoint = checkpoints.find(current_frame); checkpoint != checkpoints.end()) {
++        record["checkpoint"] = checkpoint->second;
++    }
++    write_line(record);
++    audio_hashes.clear();
++    if (current_frame == runs.back().end) {
++        trace.close();
++        std::_Exit(trace.fail() ? EXIT_FAILURE : EXIT_SUCCESS);
++    }
++}
++}
+diff --git a/ultramodern/src/oracle.hpp b/ultramodern/src/oracle.hpp
+new file mode 100644
+index 0000000..ab3dd7d
+--- /dev/null
++++ b/ultramodern/src/oracle.hpp
+@@ -0,0 +1,15 @@
++#pragma once
++
++#include "ultramodern/ultra64.h"
++
++namespace ultramodern::oracle {
++bool active();
++void initialize();
++uint64_t frame();
++bool read_pad(unsigned controller, OSContPad& pad);
++void hash_audio_task(const uint8_t* rdram, const OSTask& task);
++void finish_vi(const uint8_t* rdram);
++void tick_vi();
++void advance_timers(RDRAM_ARG1);
++void advance_events();
++}
+diff --git a/ultramodern/src/threads.cpp b/ultramodern/src/threads.cpp
+index 6e3ed18..2afc31e 100644
+--- a/ultramodern/src/threads.cpp
++++ b/ultramodern/src/threads.cpp
+@@ -1,3 +1,7 @@
++#if HM64SW_ORACLE == 1
++#include "oracle.hpp"
++#endif
++
+ #include <cstdio>
+ #include <thread>
+ #include <cassert>
+@@ -150,18 +154,54 @@ void ultramodern::set_native_thread_name(const std::string& name) {
+ void ultramodern::set_native_thread_priority(ThreadPriority pri) {}
+ #endif
+ 
++#if HM64SW_ORACLE == 1
++#include <mutex>
++#include <unordered_map>
++
++// Native thread handles are host state. Keep them outside the RDRAM snapshot.
++static std::mutex oracle_thread_mutex;
++static std::unordered_map<OSThread*, UltraThreadContext*> oracle_thread_contexts;
++#endif
++
++static UltraThreadContext* get_thread_context(OSThread* thread) {
++#if HM64SW_ORACLE == 1
++    if (ultramodern::oracle::active()) {
++        std::lock_guard lock{oracle_thread_mutex};
++        auto entry = oracle_thread_contexts.find(thread);
++        return entry == oracle_thread_contexts.end() ? nullptr : entry->second;
++    }
++#endif
++    return thread->context;
++}
++
++static void set_thread_context(OSThread* thread, UltraThreadContext* context) {
++#if HM64SW_ORACLE == 1
++    if (ultramodern::oracle::active()) {
++        std::lock_guard lock{oracle_thread_mutex};
++        if (context == nullptr) {
++            oracle_thread_contexts.erase(thread);
++        } else {
++            oracle_thread_contexts.insert_or_assign(thread, context);
++        }
++        thread->context = nullptr;
++        return;
++    }
++#endif
++    thread->context = context;
++}
++
+ void wait_for_resumed(RDRAM_ARG UltraThreadContext* thread_context) {
+     thread_context->running.wait();
+     // If this thread's context was replaced by another thread or deleted, destroy it again from its own context.
+     // This will trigger thread cleanup instead.
+-    if (TO_PTR(OSThread, ultramodern::this_thread())->context != thread_context) {
++    if (get_thread_context(TO_PTR(OSThread, ultramodern::this_thread())) != thread_context) {
+         osDestroyThread(PASS_RDRAM NULLPTR);
+     }
+ }
+ 
+ void resume_thread(OSThread* t) {
+     debug_printf("[Thread] Resuming execution of thread %d\n", t->id);
+-    t->context->running.signal();
++    get_thread_context(t)->running.signal();
+ }
+ 
+ void run_next_thread(RDRAM_ARG1) {
+@@ -171,17 +211,17 @@ void run_next_thread(RDRAM_ARG1) {
+ 
+     OSThread* to_run = TO_PTR(OSThread, ultramodern::thread_queue_pop(PASS_RDRAM ultramodern::running_queue));
+     debug_printf("[Scheduling] Resuming execution of thread %d\n", to_run->id);
+-    to_run->context->running.signal();
++    get_thread_context(to_run)->running.signal();
+ }
+ 
+ void ultramodern::run_next_thread_and_wait(RDRAM_ARG1) {
+-    UltraThreadContext* cur_context = TO_PTR(OSThread, thread_self)->context;
++    UltraThreadContext* cur_context = get_thread_context(TO_PTR(OSThread, thread_self));
+     run_next_thread(PASS_RDRAM1);
+     wait_for_resumed(PASS_RDRAM cur_context);
+ }
+ 
+ void ultramodern::resume_thread_and_wait(RDRAM_ARG OSThread *t) {
+-    UltraThreadContext* cur_context = TO_PTR(OSThread, thread_self)->context;
++    UltraThreadContext* cur_context = get_thread_context(TO_PTR(OSThread, thread_self));
+     resume_thread(t);
+     wait_for_resumed(PASS_RDRAM cur_context);
+ }
+@@ -208,7 +248,7 @@ static void _thread_func(RDRAM_ARG PTR(OSThread) self_, PTR(thread_func_t) entry
+     }
+ 
+     // Make sure the thread wasn't replaced or destroyed before it was started.
+-    if (self->context == thread_context) {
++    if (get_thread_context(self) == thread_context) {
+         debug_printf("[Thread] Thread started: %d\n", self->id);
+         try {
+             // Run the thread's function with the provided argument.
+@@ -222,8 +262,8 @@ static void _thread_func(RDRAM_ARG PTR(OSThread) self_, PTR(thread_func_t) entry
+ 
+     // Check if the thread hasn't been destroyed or replaced. If so, then the thread terminated or destroyed itself,
+     // so mark this thread as destroyed and run the next queued thread.
+-    if (self->context == thread_context) {
+-        self->context = nullptr;
++    if (get_thread_context(self) == thread_context) {
++        set_thread_context(self, nullptr);
+         run_next_thread(PASS_RDRAM1);
+     }
+ 
+@@ -262,8 +302,8 @@ extern "C" void osCreateThread(RDRAM_ARG PTR(OSThread) t_, OSId id, PTR(thread_f
+     // Spawn a new thread, which will immediately pause itself and wait until it's been started.
+     // Pass the context as an argument to the thread function to ensure that it can't get cleared before the thread captures its value.
+     UltraThreadContext* context = new UltraThreadContext{};
+-    t->context = context;
+-    context->host_thread = std::thread{_thread_func, PASS_RDRAM t_, entrypoint, arg, t->context};
++    set_thread_context(t, context);
++    context->host_thread = std::thread{_thread_func, PASS_RDRAM t_, entrypoint, arg, context};
+ 
+     // Wait until the thread is initialized to indicate that it's ready to be started.
+     context->initialized.wait();
+@@ -297,10 +337,10 @@ extern "C" void osDestroyThread(RDRAM_ARG PTR(OSThread) t_) {
+         ultramodern::thread_queue_remove(PASS_RDRAM t->queue, t_);
+     }
+     // Check if the thread has already been destroyed to prevent destroying it again.
+-    UltraThreadContext* cur_context = t->context;
++    UltraThreadContext* cur_context = get_thread_context(t);
+     if (cur_context != nullptr) {
+         // Mark the target thread as destroyed and resume it. When it starts it'll check this and terminate itself instead of resuming.
+-        t->context = nullptr;
++        set_thread_context(t, nullptr);
+         cur_context->running.signal();
+     }
+ }
+diff --git a/ultramodern/src/timer.cpp b/ultramodern/src/timer.cpp
+index ee26c45..455c1a8 100644
+--- a/ultramodern/src/timer.cpp
++++ b/ultramodern/src/timer.cpp
+@@ -1,6 +1,13 @@
++#if HM64SW_ORACLE == 1
++#include "oracle.hpp"
++#endif
++
+ #include <thread>
+ #include <variant>
+ #include <set>
++#if HM64SW_ORACLE == 1
++#include <map>
++#endif
+ #include "blockingconcurrentqueue.h"
+ 
+ #include "ultramodern/ultra64.h"
+@@ -63,6 +70,11 @@ std::chrono::high_resolution_clock::time_point ticks_to_timepoint(uint64_t ticks
+ }
+ 
+ uint64_t time_now() {
++#if HM64SW_ORACLE == 1
++    if (ultramodern::oracle::active()) {
++        return ultramodern::oracle::frame() * (uint64_t(counter_per_ms) * 1000 / 60);
++    }
++#endif
+     return duration_to_ticks(std::chrono::high_resolution_clock::now() - start_time);
+ }
+ 
+@@ -140,7 +152,31 @@ void timer_thread(RDRAM_ARG1) {
+     }
+ }
+ 
++#if HM64SW_ORACLE == 1
++// The guest scheduler is the sole owner of this queue in oracle mode.
++static std::map<std::pair<OSTime, PTR(OSTimer)>, OSTimer*> vi_timers;
++
++void ultramodern::oracle::advance_timers(RDRAM_ARG1) {
++    const auto now = time_now();
++    while (!vi_timers.empty() && vi_timers.begin()->first.first <= now) {
++        auto timer_entry = vi_timers.extract(vi_timers.begin());
++        OSTimer* timer = timer_entry.mapped();
++        enqueue_external_message_src(timer->mq, timer->msg, false, EventMessageSource::Timer);
++        if (timer->interval != 0) {
++            timer->timestamp = now + timer->interval;
++            timer_entry.key().first = timer->timestamp;
++            vi_timers.insert(std::move(timer_entry));
++        }
++    }
++}
++#endif
++
+ void ultramodern::init_timers(RDRAM_ARG1) {
++#if HM64SW_ORACLE == 1
++    if (oracle::active()) {
++        return;
++    }
++#endif
+     timer_context.thread = std::thread{ timer_thread, PASS_RDRAM1 };
+     timer_context.thread.detach();
+ }
+@@ -181,6 +217,12 @@ extern "C" void osSetTime(OSTime t) {
+ extern "C" int osSetTimer(RDRAM_ARG PTR(OSTimer) t_, OSTime countdown, OSTime interval, PTR(OSMesgQueue) mq, OSMesg msg) {
+     OSTimer* t = TO_PTR(OSTimer, t_);
+ 
++#if HM64SW_ORACLE == 1
++    if (ultramodern::oracle::active()) {
++        osStopTimer(PASS_RDRAM t_);
++    }
++#endif
++
+     // Determine the time when this timer will trigger off
+     if (countdown == 0) {
+         // Set the timestamp based on the interval
+@@ -192,12 +234,24 @@ extern "C" int osSetTimer(RDRAM_ARG PTR(OSTimer) t_, OSTime countdown, OSTime in
+     t->mq = mq;
+     t->msg = msg;
+ 
++#if HM64SW_ORACLE == 1
++    if (ultramodern::oracle::active()) {
++        vi_timers.emplace(std::pair{t->timestamp, t_}, t);
++        return 0;
++    }
++#endif
+     timer_context.action_queue.enqueue(AddTimerAction{ t_ });
+ 
+     return 0;
+ }
+ 
+ extern "C" int osStopTimer(RDRAM_ARG PTR(OSTimer) t_) {
++#if HM64SW_ORACLE == 1
++    if (ultramodern::oracle::active()) {
++        std::erase_if(vi_timers, [t_](const auto& entry) { return entry.first.second == t_; });
++        return 0;
++    }
++#endif
+     timer_context.action_queue.enqueue(RemoveTimerAction{ t_ });
+ 
+     // TODO don't blindly return 0 here; requires some response from the timer thread to know what the returned value was
+-- 
+2.49.0.windows.1
+

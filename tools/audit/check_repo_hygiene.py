@@ -7,6 +7,7 @@ artifacts, generated recompiled code, oversized files, or fixtures carrying raw 
 """
 from __future__ import annotations
 
+import gzip
 import json
 import re
 import sys
@@ -51,24 +52,29 @@ def check_rom_manifest(report: Report) -> None:
 
 
 def check_fixture(path: Path, report: Report) -> None:
-    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if not line.strip():
-            continue
-        try:
-            obj = json.loads(line)
-        except json.JSONDecodeError as exc:
-            report.error("fixture-json", f"{rel(path)}:{lineno}", str(exc))
-            continue
-        stack = [obj]
-        while stack:
-            cur = stack.pop()
-            if isinstance(cur, dict):
-                stack.extend(cur.values())
-            elif isinstance(cur, list):
-                stack.extend(cur)
-            elif isinstance(cur, str) and len(cur) > MAX_FIXTURE_STRING and obj.get("type") != "header":
-                report.error("fixture-blob", f"{rel(path)}:{lineno}",
-                             f"string of {len(cur)} chars; fixtures may hold hashes/scalars only")
+    opener = gzip.open if path.name.endswith(".jsonl.gz") else open
+    try:
+        with opener(path, "rt", encoding="utf-8") as fh:
+            for lineno, line in enumerate(fh, 1):
+                if not line.strip():
+                    continue
+                try:
+                    obj = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    report.error("fixture-json", f"{rel(path)}:{lineno}", str(exc))
+                    continue
+                stack = [obj]
+                while stack:
+                    cur = stack.pop()
+                    if isinstance(cur, dict):
+                        stack.extend(cur.values())
+                    elif isinstance(cur, list):
+                        stack.extend(cur)
+                    elif isinstance(cur, str) and len(cur) > MAX_FIXTURE_STRING and obj.get("type") != "header":
+                        report.error("fixture-blob", f"{rel(path)}:{lineno}",
+                                     f"string of {len(cur)} chars; fixtures may hold hashes/scalars only")
+    except (OSError, EOFError, UnicodeDecodeError) as exc:
+        report.error("fixture-json", rel(path), str(exc))
 
 
 def main() -> int:
@@ -89,7 +95,7 @@ def main() -> int:
             with path.open("rb") as fh:
                 if fh.read(4) in N64_MAGICS:
                     report.error("rom-magic", r, "starts with an N64 ROM header")
-        if r.startswith("oracle/fixtures/") and path.suffix == ".jsonl":
+        if r.startswith("oracle/fixtures/") and (path.suffix == ".jsonl" or path.name.endswith(".jsonl.gz")):
             check_fixture(path, report)
     return report.finish()
 

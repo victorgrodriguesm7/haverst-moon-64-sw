@@ -1,0 +1,27 @@
+From 1048c0f60d35e68a31ebe9493bf083cbed43af7d Mon Sep 17 00:00:00 2001
+From: HM64SW Patch Queue <patches@hm64sw.invalid>
+Date: Mon, 28 Dec 2026 00:00:00 +0000
+Subject: [PATCH] Restore the original main-loop RNG call
+
+Ledger-Id: DL-0002
+---
+diff --git a/patches/main.c b/patches/main.c
+--- a/patches/main.c
++++ b/patches/main.c
+@@ -21,6 +21,8 @@
+ extern OSMesgQueue auDmaMesgQ;
+ 
+ void yield_self_1ms(void);
++// drift-allow: host-rng DL-0002 (MIPS relocation to the original ROM function).
++int hm64_game_rand(void) __asm__("rand");
+ void func_8004DEC8(void);
+ void func_800293B8(void);
+ void nuGfxDisplayOn(void);
+@@ -103,6 +105,7 @@
+ 
+             stepMainLoop = FALSE;
+             D_80237A04 = retraceCount;
++            hm64_game_rand();
+         }
+ 
+         nuGfxDisplayOff();

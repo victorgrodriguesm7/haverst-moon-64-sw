@@ -1,0 +1,170 @@
+{
+  "fields": {
+    "hour": {
+      "repository": "hm64-decomp",
+      "symbol": "gHour",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u8",
+      "layout": "src/game/time.c"
+    },
+    "minute": {
+      "repository": "hm64-decomp",
+      "symbol": "gMinutes",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u8",
+      "layout": "src/game/time.c"
+    },
+    "day": {
+      "repository": "hm64-decomp",
+      "symbol": "gDayOfMonth",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u8",
+      "layout": "src/game/time.c"
+    },
+    "season": {
+      "repository": "hm64-decomp",
+      "symbol": "gSeason",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u8",
+      "layout": "src/game/time.c"
+    },
+    "weather": {
+      "repository": "hm64-decomp",
+      "symbol": "gWeather",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u8",
+      "layout": "src/game/weather.c"
+    },
+    "money": {
+      "repository": "hm64-decomp",
+      "symbol": "gGold",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u32",
+      "layout": "src/game/game.c"
+    },
+    "map": {
+      "repository": "hm64-decomp",
+      "symbol": "gBaseMapIndex",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u8",
+      "layout": "src/game/level.c"
+    },
+    "rng_state": {
+      "repository": "hm64-decomp",
+      "symbol": "sRandNext",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "s32",
+      "layout": "lib/libkmc/src/rand.c"
+    },
+    "stamina": {
+      "repository": "hm64-decomp",
+      "symbol": "gPlayer",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u8",
+      "layout": "src/game/player.h",
+      "member": "currentStamina",
+      "offset": 0
+    },
+    "player_x": {
+      "repository": "hm64-decomp",
+      "symbol": "entities",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "f32",
+      "layout": "src/system/entity.h",
+      "member": "[ENTITY_PLAYER].coordinates.x",
+      "offset": 40,
+      "member_layout": "include/structs.h",
+      "index_source": "src/assetIndices/entities.h"
+    },
+    "player_y": {
+      "repository": "hm64-decomp",
+      "symbol": "entities",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "f32",
+      "layout": "src/system/entity.h",
+      "member": "[ENTITY_PLAYER].coordinates.y",
+      "offset": 44,
+      "member_layout": "include/structs.h",
+      "index_source": "src/assetIndices/entities.h"
+    },
+    "player_z": {
+      "repository": "hm64-decomp",
+      "symbol": "entities",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "f32",
+      "layout": "src/system/entity.h",
+      "member": "[ENTITY_PLAYER].coordinates.z",
+      "offset": 48,
+      "member_layout": "include/structs.h",
+      "index_source": "src/assetIndices/entities.h"
+    },
+    "main_loop_callback": {
+      "repository": "hm64-decomp",
+      "symbol": "mainLoopCallbackCurrentIndex",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u16",
+      "layout": "src/mainLoop.c"
+    },
+    "title_mode": {
+      "repository": "hm64-decomp",
+      "symbol": "titleScreenContext",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u8",
+      "layout": "src/game/title.h",
+      "member": "mode",
+      "offset": 0
+    },
+    "name_screen": {
+      "repository": "hm64-decomp",
+      "symbol": "namingScreenContext",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u8",
+      "layout": "src/game/namingScreen.h",
+      "member": "screenType",
+      "offset": 6
+    },
+    "name_screen_flags": {
+      "repository": "hm64-decomp",
+      "symbol": "namingScreenContext",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u16",
+      "layout": "src/game/namingScreen.h",
+      "member": "flags",
+      "offset": 30
+    },
+    "cutscene": {
+      "repository": "hm64-decomp",
+      "symbol": "gCutsceneIndex",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u16",
+      "layout": "src/game/cutscenes.c"
+    },
+    "player_direction": {
+      "repository": "hm64-decomp",
+      "symbol": "gPlayer",
+      "source": "config/us/symbol_addrs.txt",
+      "commit": "127e4d02236f914d542d3ed576f5df2f8fb167fe",
+      "type": "u8",
+      "layout": "src/game/player.h",
+      "member": "direction",
+      "offset": 109
+    }
+  }
+}

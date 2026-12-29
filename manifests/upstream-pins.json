@@ -232,6 +232,7 @@
   ],
   "toolchain": {
     "devkitA64_image": "devkitpro/devkita64:20260219@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282",
+    "linux_oracle_image": "ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
     "libnx": "4.12.0-1",
     "packages_linux_amd64": {
       "devkitA64": "r29.2-1",

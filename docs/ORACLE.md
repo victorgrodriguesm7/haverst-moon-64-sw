@@ -25,6 +25,28 @@ races changes the farm). The oracle catches these *mechanically* instead of by a
 O1 is the primary oracle. O2 audits upstream and anchors semantics. R1/R2/A1 cover the
 subsystems that the RDRAM hash cannot see.
 
+### M1 G4 results
+
+The DL-0002 candidate passes G4 with phase-aligned O2 captures on both
+routes. [ADR-0004](adr/0004-original-main-loop-rng.md) documents the startup
+and map-load alignment and the command used for the candidate.
+
+The O2 boot route records the title screen. The new-game route records
+all six checkpoints through the morning after sleep.
+
+The frozen upstream captures fail G4 at `title` for both `boot_to_title` and
+`new_game_day1`. The first
+difference is `rng_state` (O2 step 672, O1 VI 555). The recorded O2 value is
+`-1947909007` and the recorded O1 value is `0`. The field resolves to
+`sRandNext` in O1 RDRAM region `100000-13ffff` through
+[the symbol map](../oracle/fields.json).
+
+This is a `PRE-EXISTING` difference. The original
+[`mainLoop`](../external/HarvestMoon64Recomp/lib/hm64-decomp/src/mainLoop.c#L106)
+calls `rand()` each iteration, advancing `sRandNext`. The pinned upstream
+recompilation's [`mainLoop` patch](../external/HarvestMoon64Recomp/patches/main.c#L51)
+omits that call. G4 compares the recorded field with zero tolerance.
+
 ## 3. Determinism contract (oracle mode)
 
 Enabled only with the compile-time flag `HM64SW_ORACLE=1` (never in releases):
@@ -83,8 +105,9 @@ Fixtures are derived from a copyrighted ROM, so the repository stores **only**:
 - metadata (route id, build pins, ROM SHA-1).
 
 Never raw RAM, framebuffers, screenshots or audio. Contributors regenerate full-fidelity
-artifacts locally from their own ROM with `tools/oracle/record.py` (M1). Reference screenshots
-for R1/R2 live in the local cache `build/oracle-cache/` (git-ignored).
+artifacts locally from their own ROM with `tools/oracle/run_route.py` (O1) and
+`tools/oracle/emu/record.py` (O2). Reference screenshots for R1/R2 live in the local cache
+`build/oracle-cache/` (git-ignored).
 
 ## 7. Comparing
 

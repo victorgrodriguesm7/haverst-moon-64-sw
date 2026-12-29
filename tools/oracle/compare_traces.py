@@ -10,6 +10,7 @@ Exit codes: 0 equal, 1 divergence, 2 usage/format error.
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import sys
 from pathlib import Path
@@ -22,7 +23,12 @@ class TraceError(Exception):
 def load(path: Path) -> tuple[dict, list[dict]]:
     header: dict = {}
     records: list[dict] = []
-    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    if path.suffix == ".gz":
+        with gzip.open(path, "rt", encoding="utf-8") as compressed:
+            lines = compressed.read().splitlines()
+    else:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    for lineno, line in enumerate(lines, 1):
         if not line.strip():
             continue
         try:
@@ -64,7 +70,16 @@ def compare_strict(exp: list[dict], act: list[dict]) -> str | None:
         fe, fa = flatten(e), flatten(a)
         for key in sorted(set(fe) | set(fa)):
             if fe.get(key) != fa.get(key):
-                return f"frame {e['frame']}: field '{key}' expected {fe.get(key)!r} got {fa.get(key)!r}"
+                result = f"frame {e['frame']}: field '{key}' expected {fe.get(key)!r} got {fa.get(key)!r}"
+                expected_regions = e.get("regions", {})
+                actual_regions = a.get("regions", {})
+                different_regions = [
+                    name for name in sorted(expected_regions.keys() | actual_regions.keys())
+                    if expected_regions.get(name) != actual_regions.get(name)
+                ]
+                if different_regions:
+                    result += "; RDRAM regions: " + ", ".join(different_regions)
+                return result
     extra = sorted(set(act_by_frame) - {e["frame"] for e in exp})
     if extra:
         return f"actual trace has {len(extra)} extra frame(s), first {extra[0]}"

@@ -1,0 +1,29 @@
+{
+  "id": "boot_to_title",
+  "start": {
+    "save": "fresh",
+    "config": "default"
+  },
+  "description": "Boot with a fresh save and use Start to skip the opening cutscene.",
+  "input_encoding": "n64-cont-pad: buttons u16, stick_x i8, stick_y i8 per VI",
+  "checkpoints": [
+    {"frame": 672, "label": "title"}
+  ],
+  "runs": [
+    {"frames": 480, "buttons": "0x0000", "stick": [0, 0]},
+    {"frames": 6, "buttons": "0x1000", "stick": [0, 0]},
+    {"frames": 24, "buttons": "0x0000", "stick": [0, 0]},
+    {"frames": 6, "buttons": "0x1000", "stick": [0, 0]},
+    {"frames": 24, "buttons": "0x0000", "stick": [0, 0]},
+    {"frames": 6, "buttons": "0x1000", "stick": [0, 0]},
+    {"frames": 24, "buttons": "0x0000", "stick": [0, 0]},
+    {"frames": 6, "buttons": "0x1000", "stick": [0, 0]},
+    {"frames": 24, "buttons": "0x0000", "stick": [0, 0]},
+    {"frames": 6, "buttons": "0x1000", "stick": [0, 0]},
+    {"frames": 24, "buttons": "0x0000", "stick": [0, 0]},
+    {"frames": 6, "buttons": "0x1000", "stick": [0, 0]},
+    {"frames": 24, "buttons": "0x0000", "stick": [0, 0]},
+    {"frames": 6, "buttons": "0x1000", "stick": [0, 0]},
+    {"frames": 6, "buttons": "0x0000", "stick": [0, 0]}
+  ]
+}

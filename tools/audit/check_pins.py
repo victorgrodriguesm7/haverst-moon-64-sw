@@ -12,6 +12,7 @@ from _common import REPO_ROOT, Report, enable_utf8_stdout, git  # noqa: E402
 
 MANIFEST = REPO_ROOT / "manifests" / "upstream-pins.json"
 DOCKERFILE = REPO_ROOT / "docker" / "devkita64.Dockerfile"
+LINUX_ORACLE_DOCKERFILE = REPO_ROOT / "docker" / "linux-oracle.Dockerfile"
 
 
 def index_gitlinks(repo: Path) -> dict[str, str]:
@@ -75,11 +76,25 @@ def verify_checkouts(config: dict, report: Report) -> None:
 
 
 def verify_toolchain(config: dict, report: Report) -> None:
-    image = config["toolchain"]["devkitA64_image"]
+    toolchain = config["toolchain"]
+    image = toolchain["devkitA64_image"]
     bases = re.findall(r"^\s*FROM\s+(\S+)(?:\s+.*)?$", DOCKERFILE.read_text(encoding="utf-8"), re.M | re.I)
     if (not re.fullmatch(r"devkitpro/devkita64(?:[:][\w.-]+)?@sha256:[a-f0-9]{64}", image)
             or bases != [image]):
         report.error("image-pin", DOCKERFILE.name, "FROM must match the digest-pinned devkitA64 manifest entry")
+    if LINUX_ORACLE_DOCKERFILE.exists() or "linux_oracle_image" in toolchain:
+        oracle_image = toolchain.get("linux_oracle_image", "")
+        oracle_bases = (
+            re.findall(r"^\s*FROM\s+(\S+)(?:\s+.*)?$", LINUX_ORACLE_DOCKERFILE.read_text(encoding="utf-8"), re.M | re.I)
+            if LINUX_ORACLE_DOCKERFILE.exists() else []
+        )
+        if (not re.fullmatch(r"[\w./-]+(?:[:][\w.-]+)?@sha256:[a-f0-9]{64}", oracle_image)
+                or oracle_bases != [oracle_image]):
+            report.error(
+                "image-pin",
+                LINUX_ORACLE_DOCKERFILE.name,
+                "FROM must match the digest-pinned linux_oracle_image manifest entry",
+            )
 
 
 def main() -> int:

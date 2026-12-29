@@ -49,18 +49,21 @@ Out of scope: any build of the game.
 **Goal:** golden traces exist and are proven deterministic, using only upstream.
 
 Scope:
-- Build upstream unchanged on Linux x86-64 (Docker) from the pinned commit. Record build hashes.
-- DL-0001: oracle mode patch for ultramodern (route input, virtual time, per-VI trace dump).
+- Build upstream unchanged on Linux x86-64 (Docker) from the pinned commit. Record build hashes. ✅
+- DL-0001: oracle mode patch for ultramodern (route input, virtual time, per-VI trace dump). ✅
 - `oracle/fields.json` with symbol-cited decoded fields (time, day, season, weather, money,
-  map, player x/y/z, stamina, RNG state).
-- `tools/oracle/record.py`, `run_route.py`, `addr2sym.py`; routes `boot_to_title`, `new_game_day1`.
+  map, player x/y/z, stamina, RNG state). ✅
+- `tools/oracle/run_route.py`, `tools/oracle/emu/record.py`, `tools/oracle/addr2sym.py`; routes `boot_to_title`, `new_game_day1`. ✅
 - O2: pinned libretro emulator harness (`tools/oracle/emu/`) emitting the same trace schema with
-  semantic fields at checkpoints.
+  semantic fields at checkpoints. ✅
 - Also build upstream for **Linux AArch64** and compare against x86-64 (first early warning for
-  FMA/compiler issues before any Switch work).
+  FMA/compiler issues before any Switch work). ✅
 
 **Exit gates:** G3a on both routes; G3b upstream x86-64 vs upstream AArch64 = 0 divergences (or
 each divergence root-caused and ledgered); G4 upstream vs emulator checkpoints match.
+
+**Status:** Complete for DL-0002. G3a, G3b, and G4 passed on both M1 routes.
+[ADR-0004](adr/0004-original-main-loop-rng.md) records the host evidence.
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "$comment": "Declares the current milestone. tools/check.py runs every gate whose milestone <= current. Advance only when the current milestone's exit gates are green.",
-  "current_milestone": "M0",
+  "current_milestone": "M1",
   "gates": [
     {
       "id": "SELFTEST",
@@ -36,13 +36,21 @@
       "id": "G3a",
       "name": "Determinism (same build twice)",
       "milestone": "M1",
-      "command": ["{python}", "tools/oracle/run_route.py", "--all", "--twice"]
+      "requires_env": ["HM64SW_ORACLE_BINARY", "HM64SW_ORACLE_WORKDIR"],
+      "command": ["{python}", "tools/oracle/run_route.py", "--all", "--twice", "--timeout", "9000"]
     },
     {
       "id": "G3b",
       "name": "Host lockstep vs O1 fixtures",
       "milestone": "M1",
-      "command": ["{python}", "tools/oracle/run_route.py", "--all", "--compare", "oracle/fixtures/o1"]
+      "requires_env": ["HM64SW_ORACLE_BINARY", "HM64SW_ORACLE_WORKDIR"],
+      "command": ["{python}", "tools/oracle/run_route.py", "--all", "--compare", "oracle/fixtures/o1/rng-candidate", "--timeout", "9000"]
+    },
+    {
+      "id": "G4",
+      "name": "Semantic checkpoints vs O2",
+      "milestone": "M1",
+      "command": ["{python}", "tools/oracle/emu/gate.py", "--o1", "oracle/fixtures/o1/rng-candidate", "--o2", "oracle/fixtures/o2/rng-candidate"]
     },
     {
       "id": "G1-repro",

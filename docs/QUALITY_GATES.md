@@ -1,7 +1,9 @@
 # Quality gates
 
 A milestone is done only when its gates are green. `python tools/check.py` runs every gate that
-is active for the current milestone (configured in [tools/gates.json](../tools/gates.json)).
+is active for the current milestone (configured in [tools/gates.json](../tools/gates.json)). Gates
+that require a local ROM/oracle binary declare `requires_env` and are skipped in public CI unless
+the environment is configured or `--strict` / `--gate <ID>` is passed.
 
 ## Gate list
 
@@ -13,7 +15,7 @@ is active for the current milestone (configured in [tools/gates.json](../tools/g
 | **G3a** | Determinism | Same build + same route twice → identical trace | `tools/oracle/run_route.py --twice` (M1) | M1 |
 | **G3b** | Host lockstep (O1) | Our host build vs upstream PC fixture: **0 divergences** on every active route | `compare_traces.py` | M1 (upstream self), M2 (our build) |
 | **G3c** | Hardware lockstep (O3) | Switch oracle build vs O1 fixture: **0 divergences** | Manual/lab, logs attached | M2 |
-| **G4** | Semantic oracle (O2) | Upstream and port match emulator checkpoints within declared field tolerances | `compare_traces.py --semantic` | M1 (upstream), M4 (port) |
+| **G4** | Semantic oracle (O2) | Upstream and port match emulator checkpoints within declared field tolerances | `python tools/check.py --gate G4` | M1 (upstream), M4 (port) |
 | **G5** | Render parity (R1/R2) | Per reference frame: SSIM ≥ 0.97 at native res, no missing-geometry flags, no black/garbage regions > 1% | `tools/oracle/render_diff.py` (M4) | M4 |
 | **G6** | Audio parity (A1) | RSP audio output buffer hashes bit-exact; no underruns in 10 min | Trace field + device counters | M5 |
 | **G7** | Hardware quality | See checklist below | Manual with evidence | M7 |

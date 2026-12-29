@@ -1,0 +1,20 @@
+From 598ce2080004a5672d604dceadbda436045307b7 Mon Sep 17 00:00:00 2001
+From: HM64SW Patch Queue <patches@hm64sw.invalid>
+Date: Mon, 28 Dec 2026 00:00:00 +0000
+Subject: [PATCH] Use recompiled names for renamed reference callees
+
+Ledger-Id: DL-0002
+---
+diff --git a/src/cgenerator.cpp b/src/cgenerator.cpp
+--- a/src/cgenerator.cpp
++++ b/src/cgenerator.cpp
+@@ -417,7 +417,8 @@
+ void N64Recomp::CGenerator::emit_function_call_reference_symbol(const Context& context, uint16_t section_index, size_t symbol_index, uint32_t target_section_offset) const {
+     (void)target_section_offset;
+     const N64Recomp::ReferenceSymbol& sym = context.get_reference_symbol(section_index, symbol_index);
+-    fmt::print(output_file, "{}(rdram, ctx);\n", sym.name);
++    const char* suffix = N64Recomp::renamed_funcs.contains(sym.name) ? "_recomp" : "";
++    fmt::print(output_file, "{}{}(rdram, ctx);\n", sym.name, suffix);
+ }
+ 
+ void N64Recomp::CGenerator::emit_function_call(const Context& context, size_t function_index) const {
