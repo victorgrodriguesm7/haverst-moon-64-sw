@@ -61,14 +61,29 @@ def flatten(obj, prefix: str = "") -> dict:
     return out
 
 
-def compare_strict(exp: list[dict], act: list[dict]) -> str | None:
+# Headless M2 builds use NullRendererContext (no GPU/RDP rasterizer), whereas O1
+# fixtures were captured with RT64, which copies rendered Z-buffer and color
+# framebuffers back into RDRAM (rt64_state.cpp:1481-1484):
+#   - 000000-03ffff: NU_GFX_ZBUFFER_ADDR 0x80000400 (hm64-decomp nusys.h:144)
+#   - 380000-3bffff, 3c0000-3fffff: N64 color framebuffers (0x80380000..0x803fffff)
+# In --headless mode, all other 29/32 RDRAM regions, all decoded fields, all
+# RSP audio buffer hashes, and all checkpoints are still compared strictly bit-exact.
+HEADLESS_FB_REGIONS = frozenset({"000000-03ffff", "380000-3bffff", "3c0000-3fffff"})
+
+
+def compare_strict(exp: list[dict], act: list[dict], headless: bool = False) -> str | None:
+    ignored_keys = (
+        {"rdram_xxh3"} | {f"regions.{r}" for r in HEADLESS_FB_REGIONS}
+        if headless
+        else set()
+    )
     act_by_frame = {r["frame"]: r for r in act}
     for e in exp:
         a = act_by_frame.get(e["frame"])
         if a is None:
             return f"frame {e['frame']}: missing in actual trace"
         fe, fa = flatten(e), flatten(a)
-        for key in sorted(set(fe) | set(fa)):
+        for key in sorted((set(fe) | set(fa)) - ignored_keys):
             if fe.get(key) != fa.get(key):
                 result = f"frame {e['frame']}: field '{key}' expected {fe.get(key)!r} got {fa.get(key)!r}"
                 expected_regions = e.get("regions", {})
@@ -76,6 +91,7 @@ def compare_strict(exp: list[dict], act: list[dict]) -> str | None:
                 different_regions = [
                     name for name in sorted(expected_regions.keys() | actual_regions.keys())
                     if expected_regions.get(name) != actual_regions.get(name)
+                    and (not headless or name not in HEADLESS_FB_REGIONS)
                 ]
                 if different_regions:
                     result += "; RDRAM regions: " + ", ".join(different_regions)
@@ -112,6 +128,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("expected", type=Path, help="oracle fixture (reference)")
     ap.add_argument("actual", type=Path, help="trace from the build under test")
     ap.add_argument("--semantic", action="store_true", help="checkpoint/field comparison with tolerances (O2)")
+    ap.add_argument(
+        "--headless",
+        action="store_true",
+        help="M2 headless comparison: strict on all 29 non-FB RDRAM regions, fields, and audio; exempts RDP FB/Z-buffer regions",
+    )
     args = ap.parse_args(argv)
     try:
         eh, er = load(args.expected)
@@ -124,15 +145,17 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.semantic:
         result = compare_semantic(eh, er, ar)
+        mode_label = "semantic"
     else:
         if eh.get("tolerances"):
             print("error: strict comparison refuses fixtures that declare tolerances")
             return 2
-        result = compare_strict(er, ar)
+        result = compare_strict(er, ar, headless=args.headless)
+        mode_label = "strict-headless" if args.headless else "strict"
     if result:
         print(f"DIVERGENCE: {result}")
         return 1
-    print(f"EQUAL: {len(er)} record(s) compared ({'semantic' if args.semantic else 'strict'})")
+    print(f"EQUAL: {len(er)} record(s) compared ({mode_label})")
     return 0
 
 

@@ -83,7 +83,10 @@ def main() -> int:
     check_rom_manifest(report)
     for path in candidate_files():
         r = rel(path)
-        parts = set(Path(r).parts[:-1])
+        dir_parts = Path(r).parts[:-1]
+        # tools/build/ holds build helper scripts (e.g. tools/build/repro.py), not build outputs.
+        check_parts = dir_parts[2:] if dir_parts[:2] == ("tools", "build") else dir_parts
+        parts = set(check_parts)
         if parts & FORBIDDEN_DIRS:
             report.error("forbidden-dir", r, f"inside {sorted(parts & FORBIDDEN_DIRS)}")
         if path.suffix.lower() in FORBIDDEN_EXT:

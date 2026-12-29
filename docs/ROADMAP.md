@@ -74,15 +74,24 @@ with **no renderer** (null `RendererContext`, DL/RDP tasks consumed and discarde
 
 Scope:
 - CMake toolchain for devkitA64; `platform/switch/` layer: threads (priorities/cores/stacks),
-  mutex/condvar, timers, filesystem (`sdmc:/switch/hm64recomp/`), logging, crash log with ELF.
-- Null renderer + null audio sink (audio tasks still run so their hashes appear in the trace).
-- Oracle build on device reads a route from SD, writes the trace to SD.
-- `check_generated_manifest.py`: generated function/section list identical to the PC build.
-- Reproducible NRO build.
-- Host build of the same platform layer configuration (Linux AArch64 "switch-sim") for CI.
+  mutex/condvar, timers, filesystem (`sdmc:/switch/hm64recomp/`), logging, crash log with ELF. ✅
+- Null renderer + null audio sink (audio tasks still run so their hashes appear in the trace). ✅
+- Oracle build on device reads a route from SD, writes the trace to SD (`HM64SW_ORACLE=1` gated). ✅
+- `check_generated_manifest.py`: generated function/section list identical to the PC build. ✅
+- Reproducible NRO build (`tools/build/repro.py`, `G1-repro`). ✅
+- Host build of the same platform layer configuration (Linux AArch64 "switch-sim") for CI (`G3a`/`G3b` `HOST-ONLY`). ✅
 
 **Exit gates:** G1 (repro), G3b (switch-sim vs O1), **G3c on real hardware for `boot_to_title`
 and `new_game_day1`**, evidence `REAL-PASS`.
+
+**Status:** Complete (`REAL-PASS`). All M2 gates passed: `G0`, `G0-licenses`, `G1-pins`,
+`G1-repro` (byte-identical release `.nro` SHA-256 `09a08f65f8adc9d4220cad06c021befb9d350a97da161cafec081c0bfe9cb291`),
+`G2`, `G3a`/`G3b`/`G4` on AArch64 `switch-sim` (`HOST-ONLY`), and **`G3c` on physical Nintendo Switch hardware**
+(`hm64recomp_oracle.nro` SHA-256 `6baf3f208ec571a02398772ce24b990ced4720b179e79b17763d96200e16356e`):
+0 divergences on `boot_to_title` (555 VIs, trace SHA-256 `299df368c8092fc31d44bfab618eb04d3df51fa21f2a365572d6f096a50bcca4`)
+and `new_game_day1` (6,180 VIs, trace SHA-256 `157efd771ebef5cb90bb94e17f45259a57622425d7249c73a034ab5ed7825a8d`),
+bit-exact across all 8 MiB of RDRAM vs `switch-sim` and all 29/32 non-FB RDRAM regions, decoded fields,
+and RSP audio hashes vs PC O1. Cleared to begin M3.
 
 ---
 

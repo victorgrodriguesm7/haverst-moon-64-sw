@@ -1,0 +1,369 @@
+From e3b1f58195d81dbdbbfbfddb02306f9e3f48c393 Mon Sep 17 00:00:00 2001
+From: HM64SW Patch Queue <patches@hm64sw.invalid>
+Date: Tue, 29 Dec 2026 07:26:58 -0300
+Subject: [PATCH] Add Nintendo Switch (libnx) platform support
+
+Ledger-Id: DL-0003
+---
+ librecomp/CMakeLists.txt                      | 12 +++-
+ librecomp/include/librecomp/addresses.hpp     |  6 ++
+ librecomp/src/mods.cpp                        | 66 ++++++++++++++++++-
+ librecomp/src/recomp.cpp                      | 15 ++++-
+ .../concurrentqueue/lightweightsemaphore.h    | 53 +++++++++++++++
+ .../include/ultramodern/renderer_context.hpp  |  2 +
+ ultramodern/src/error_handling.cpp            |  2 +-
+ ultramodern/src/threads.cpp                   | 31 +++++++++
+ 8 files changed, 183 insertions(+), 4 deletions(-)
+
+diff --git a/librecomp/CMakeLists.txt b/librecomp/CMakeLists.txt
+index 716d48b..fcc2a71 100644
+--- a/librecomp/CMakeLists.txt
++++ b/librecomp/CMakeLists.txt
+@@ -63,5 +63,15 @@ endif()
+ add_subdirectory(${PROJECT_SOURCE_DIR}/../thirdparty/miniz ${CMAKE_CURRENT_BINARY_DIR}/miniz)
+ add_subdirectory(${PROJECT_SOURCE_DIR}/../N64Recomp ${CMAKE_CURRENT_BINARY_DIR}/N64Recomp EXCLUDE_FROM_ALL)
+ 
+-target_link_libraries(librecomp PRIVATE ultramodern N64Recomp LiveRecomp)
++option(HM64SW_DISABLE_LIVE_RECOMP "Disable LiveRecomp JIT on platforms without RWX codegen" OFF)
++if (CMAKE_SYSTEM_NAME STREQUAL "NintendoSwitch")
++    set(HM64SW_DISABLE_LIVE_RECOMP ON CACHE BOOL "" FORCE)
++endif()
++
++if (HM64SW_DISABLE_LIVE_RECOMP)
++    target_compile_definitions(librecomp PUBLIC HM64SW_DISABLE_LIVE_RECOMP=1)
++    target_link_libraries(librecomp PRIVATE ultramodern N64Recomp)
++else()
++    target_link_libraries(librecomp PRIVATE ultramodern N64Recomp LiveRecomp)
++endif()
+ target_link_libraries(librecomp PUBLIC miniz)
+diff --git a/librecomp/include/librecomp/addresses.hpp b/librecomp/include/librecomp/addresses.hpp
+index b1b50cb..d37ec15 100644
+--- a/librecomp/include/librecomp/addresses.hpp
++++ b/librecomp/include/librecomp/addresses.hpp
+@@ -6,10 +6,16 @@
+ #include "recomp.h"
+ 
+ namespace recomp {
++#if defined(__SWITCH__)
++    // 32 MiB on Switch: 8 MiB N64 RDRAM + 8 MiB PI/patch space + 16 MiB o1heap.
++    constexpr size_t mem_size = 32ULL * 1024ULL * 1024ULL;
++    constexpr size_t allocation_size = mem_size;
++#else
+     // 512GB (kseg0 size)
+     constexpr size_t mem_size = 512ULL * 1024ULL * 1024ULL;
+     // 4GB (the full address space)
+     constexpr size_t allocation_size = 4096ULL * 1024ULL * 1024ULL;
++#endif
+     // We need a place in rdram to hold the PI handles, so pick an address in extended rdram
+     constexpr int32_t cart_handle = 0x80800000;
+     constexpr int32_t drive_handle = (int32_t)(cart_handle + sizeof(OSPiHandle));
+diff --git a/librecomp/src/mods.cpp b/librecomp/src/mods.cpp
+index 447af9c..dcbaa4e 100644
+--- a/librecomp/src/mods.cpp
++++ b/librecomp/src/mods.cpp
+@@ -9,7 +9,19 @@
+ #include "librecomp/game.hpp"
+ #include "librecomp/patcher.hpp"
+ #include "recompiler/context.h"
++#if !defined(HM64SW_DISABLE_LIVE_RECOMP)
+ #include "recompiler/live_recompiler.h"
++#else
++namespace N64Recomp {
++    struct LiveGeneratorOutput {};
++    class ShimFunction {
++    public:
++        template <typename Fn>
++        ShimFunction(Fn, size_t) {}
++        recomp_func_t* get_func() const { return nullptr; }
++    };
++}
++#endif
+ 
+ static bool read_json(std::ifstream input_file, nlohmann::json &json_out) {
+     if (!input_file.good()) {
+@@ -72,7 +84,7 @@ bool get_to_vec(const nlohmann::json& val, std::vector<T2>& out) {
+ #elif defined(__x86_64__)
+ #   define IS_X86_64
+ // MSVC/GCC/Clang ARM64
+-#elif defined(__ARM_ARCH_ISA_A64)
++#elif defined(__ARM_ARCH_ISA_A64) || defined(__aarch64__)
+ #   define IS_ARM64
+ #else
+ #   error "Unsupported architecture!"
+@@ -165,6 +177,29 @@ void protect(void* target_func, uint64_t old_flags) {
+         &dummy_old_flags);
+     (void)result;
+ }
++#elif defined(__SWITCH__)
++class recomp::mods::DynamicLibrary {
++public:
++    static constexpr std::string_view PlatformExtension = ".nro";
++    DynamicLibrary() = default;
++    DynamicLibrary(const std::filesystem::path&) {}
++    ~DynamicLibrary() = default;
++    DynamicLibrary(const DynamicLibrary&) = delete;
++    DynamicLibrary& operator=(const DynamicLibrary&) = delete;
++    DynamicLibrary(DynamicLibrary&&) = delete;
++    DynamicLibrary& operator=(DynamicLibrary&&) = delete;
++    void unload() {}
++    bool good() const { return false; }
++    template <typename T>
++    bool get_dll_symbol(T& out, const char*) const { out = nullptr; return false; }
++    uint32_t get_api_version() { return (uint32_t)-1; }
++};
++
++void unprotect(void*, uint64_t* old_flags) {
++    *old_flags = 0;
++}
++
++void protect(void*, uint64_t) {}
+ #else
+ #  include <unistd.h>
+ #  include <dlfcn.h>
+@@ -476,6 +511,24 @@ recomp::mods::CodeModLoadError recomp::mods::DynamicLibraryCodeHandle::populate_
+     return CodeModLoadError::Good;
+ }
+ 
++#if defined(HM64SW_DISABLE_LIVE_RECOMP)
++recomp::mods::LiveRecompilerCodeHandle::LiveRecompilerCodeHandle(
++    const N64Recomp::Context&, const ModCodeHandleInputs&,
++    std::unordered_map<size_t, size_t>&&, std::unordered_map<size_t, size_t>&&, std::vector<size_t>&&, bool)
++{
++    is_good = false;
++}
++
++void recomp::mods::LiveRecompilerCodeHandle::set_imported_function(size_t, GenericFunction) {}
++
++recomp::mods::CodeModLoadError recomp::mods::LiveRecompilerCodeHandle::populate_reference_symbols(const N64Recomp::Context&, std::string&) {
++    return CodeModLoadError::FailedToRecompile;
++}
++
++recomp::mods::GenericFunction recomp::mods::LiveRecompilerCodeHandle::get_function_handle(size_t) {
++    return GenericFunction{ static_cast<recomp_func_t*>(nullptr) };
++}
++#else
+ recomp::mods::LiveRecompilerCodeHandle::LiveRecompilerCodeHandle(
+     const N64Recomp::Context& context, const ModCodeHandleInputs& inputs,
+     std::unordered_map<size_t, size_t>&& entry_func_hooks, std::unordered_map<size_t, size_t>&& return_func_hooks, std::vector<size_t>&& original_section_indices, bool regenerated)
+@@ -554,8 +607,14 @@ recomp::mods::CodeModLoadError recomp::mods::LiveRecompilerCodeHandle::populate_
+ recomp::mods::GenericFunction recomp::mods::LiveRecompilerCodeHandle::get_function_handle(size_t func_index) {
+     return GenericFunction{ recompiler_output->functions[func_index] };
+ }
++#endif
+ 
+ void patch_func(recomp_func_t* target_func, recomp::mods::GenericFunction replacement_func) {
++#if defined(__SWITCH__)
++    (void)target_func;
++    (void)replacement_func;
++    return;
++#endif
+     uint8_t* target_func_u8 = reinterpret_cast<uint8_t*>(target_func);
+     size_t offset = 0;
+ 
+@@ -593,6 +652,11 @@ void patch_func(recomp_func_t* target_func, recomp::mods::GenericFunction replac
+ }
+ 
+ void unpatch_func(void* target_func, const recomp::mods::PatchData& data) {
++#if defined(__SWITCH__)
++    (void)target_func;
++    (void)data;
++    return;
++#endif
+     uint64_t old_flags;
+     unprotect(target_func, &old_flags);
+     memcpy(target_func, data.replaced_bytes.data(), data.replaced_bytes.size());
+diff --git a/librecomp/src/recomp.cpp b/librecomp/src/recomp.cpp
+index 850689d..52789cb 100644
+--- a/librecomp/src/recomp.cpp
++++ b/librecomp/src/recomp.cpp
+@@ -23,12 +23,14 @@
+ #include "ultramodern/error_handling.hpp"
+ #include "librecomp/addresses.hpp"
+ #include "librecomp/mods.hpp"
++#if !defined(HM64SW_DISABLE_LIVE_RECOMP)
+ #include "recompiler/live_recompiler.h"
++#endif
+ 
+ #ifdef _WIN32
+ #    define WIN32_LEAN_AND_MEAN
+ #    include <Windows.h>
+-#else
++#elif !defined(__SWITCH__)
+ #    include <sys/mman.h>
+ #endif
+ 
+@@ -90,7 +92,9 @@ bool recomp::register_game(const recomp::GameEntry& entry) {
+ }
+ 
+ void recomp::mods::initialize_mods() {
++#if !defined(HM64SW_DISABLE_LIVE_RECOMP)
+     N64Recomp::live_recompiler_init();
++#endif
+     std::filesystem::create_directories(config_path / mods_directory);
+     std::filesystem::create_directories(config_path / mod_config_directory);
+     mod_context->set_mods_config_path(config_path / "mods.json");
+@@ -946,6 +950,12 @@ void recomp::start(const recomp::Configuration& cfg) {
+             VirtualFree(rdram, 0, MEM_RELEASE);
+         }
+     }
++#elif defined(__SWITCH__)
++    rdram = static_cast<uint8_t*>(std::aligned_alloc(0x1000, mem_size));
++    alloc_failed = (rdram == nullptr);
++    if (!alloc_failed) {
++        std::memset(rdram, 0, mem_size);
++    }
+ #else
+     rdram = (uint8_t*)mmap(NULL, allocation_size, PROT_NONE, MAP_ANON | MAP_PRIVATE, -1, 0);
+     alloc_failed = rdram == reinterpret_cast<uint8_t*>(MAP_FAILED);
+@@ -1001,6 +1011,9 @@ void recomp::start(const recomp::Configuration& cfg) {
+ #ifdef _WIN32
+     // VirtualFree returns zero on failure.
+     free_failed = (VirtualFree(rdram, 0, MEM_RELEASE) == 0);
++#elif defined(__SWITCH__)
++    std::free(rdram);
++    free_failed = false;
+ #else
+     // munmap returns -1 on failure.
+     free_failed = (munmap(rdram, allocation_size) == -1);
+diff --git a/thirdparty/concurrentqueue/lightweightsemaphore.h b/thirdparty/concurrentqueue/lightweightsemaphore.h
+index 41ba094..6bbedc8 100644
+--- a/thirdparty/concurrentqueue/lightweightsemaphore.h
++++ b/thirdparty/concurrentqueue/lightweightsemaphore.h
+@@ -24,6 +24,10 @@ extern "C" {
+ }
+ #elif defined(__MACH__)
+ #include <mach/mach.h>
++#elif defined(__SWITCH__)
++#include <chrono>
++#include <condition_variable>
++#include <mutex>
+ #elif defined(__unix__)
+ #include <semaphore.h>
+ 
+@@ -253,6 +257,55 @@ public:
+ 		}
+ 	}
+ };
++#elif defined(__SWITCH__)
++class Semaphore
++{
++private:
++	std::mutex m_mutex;
++	std::condition_variable m_cv;
++	int m_count;
++
++	Semaphore(const Semaphore& other) = delete;
++	Semaphore& operator=(const Semaphore& other) = delete;
++
++public:
++	Semaphore(int initialCount = 0) : m_count(initialCount) { assert(initialCount >= 0); }
++
++	bool wait()
++	{
++		std::unique_lock<std::mutex> lock(m_mutex);
++		m_cv.wait(lock, [&]() { return m_count > 0; });
++		--m_count;
++		return true;
++	}
++
++	bool try_wait()
++	{
++		std::lock_guard<std::mutex> lock(m_mutex);
++		if (m_count > 0) { --m_count; return true; }
++		return false;
++	}
++
++	bool timed_wait(std::uint64_t usecs)
++	{
++		std::unique_lock<std::mutex> lock(m_mutex);
++		if (!m_cv.wait_for(lock, std::chrono::microseconds(usecs), [&]() { return m_count > 0; })) {
++			return false;
++		}
++		--m_count;
++		return true;
++	}
++
++	void signal(int count = 1)
++	{
++		{
++			std::lock_guard<std::mutex> lock(m_mutex);
++			m_count += count;
++		}
++		if (count == 1) { m_cv.notify_one(); }
++		else { m_cv.notify_all(); }
++	}
++};
+ #else
+ #error Unsupported platform! (No semaphore wrapper available)
+ #endif
+diff --git a/ultramodern/include/ultramodern/renderer_context.hpp b/ultramodern/include/ultramodern/renderer_context.hpp
+index d60c4ec..e431e65 100644
+--- a/ultramodern/include/ultramodern/renderer_context.hpp
++++ b/ultramodern/include/ultramodern/renderer_context.hpp
+@@ -62,6 +62,8 @@ namespace ultramodern {
+             void* view;
+             auto operator<=>(const WindowHandle&) const = default;
+         };
++#elif defined(__SWITCH__)
++        using WindowHandle = void*;
+ #endif
+ 
+         enum class SetupResult {
+diff --git a/ultramodern/src/error_handling.cpp b/ultramodern/src/error_handling.cpp
+index 8ca779e..f415d72 100644
+--- a/ultramodern/src/error_handling.cpp
++++ b/ultramodern/src/error_handling.cpp
+@@ -21,7 +21,7 @@ void ultramodern::error_handling::message_box(const char* msg) {
+ void ultramodern::error_handling::quick_exit(const char* filename, int line, const char *func, int exit_status) {
+     fprintf(stderr, "Exiting with exit status '%i'. Function %s, at file %s:%i\n", exit_status, func, filename, line);
+ 
+-#ifdef __APPLE__
++#if defined(__APPLE__) || defined(__SWITCH__)
+     std::_Exit(exit_status);
+ #else
+     std::quick_exit(exit_status);
+diff --git a/ultramodern/src/threads.cpp b/ultramodern/src/threads.cpp
+index 2afc31e..84b1bf8 100644
+--- a/ultramodern/src/threads.cpp
++++ b/ultramodern/src/threads.cpp
+@@ -152,6 +152,37 @@ void ultramodern::set_native_thread_name(const std::string& name) {
+ }
+ 
+ void ultramodern::set_native_thread_priority(ThreadPriority pri) {}
++#elif defined(__SWITCH__)
++#include <switch.h>
++
++void ultramodern::set_native_thread_name(const std::string& name) {
++    (void)name;
++}
++
++void ultramodern::set_native_thread_priority(ThreadPriority pri) {
++    s32 nx_prio = 0x2C;
++    switch (pri) {
++        case ThreadPriority::Low:
++            nx_prio = 0x34;
++            break;
++        case ThreadPriority::Normal:
++            nx_prio = 0x2C;
++            break;
++        case ThreadPriority::High:
++            nx_prio = 0x28;
++            break;
++        case ThreadPriority::VeryHigh:
++            nx_prio = 0x24;
++            break;
++        case ThreadPriority::Critical:
++            nx_prio = 0x20;
++            break;
++        default:
++            nx_prio = 0x2C;
++            break;
++    }
++    svcSetThreadPriority(CUR_THREAD_HANDLE, nx_prio);
++}
+ #endif
+ 
+ #if HM64SW_ORACLE == 1
+-- 
+2.49.0.windows.1
+

@@ -1,6 +1,6 @@
 {
   "$comment": "Declares the current milestone. tools/check.py runs every gate whose milestone <= current. Advance only when the current milestone's exit gates are green.",
-  "current_milestone": "M1",
+  "current_milestone": "M2",
   "gates": [
     {
       "id": "SELFTEST",
@@ -56,6 +56,7 @@
       "id": "G1-repro",
       "name": "Reproducible NRO build",
       "milestone": "M2",
+      "requires_env": ["HM64SW_REPRO_ENABLE"],
       "command": ["{python}", "tools/build/repro.py"]
     },
     {

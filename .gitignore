@@ -19,7 +19,7 @@ RecompiledPatches/
 generated/
 
 # --- Build outputs ---
-build/
+/build/
 build-*/
 dist/
 out/

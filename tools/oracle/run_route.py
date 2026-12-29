@@ -150,6 +150,11 @@ def main():
     parser.add_argument("--timeout", type=int, default=900)
     parser.add_argument("--twice", action="store_true")
     parser.add_argument("--compare", type=Path)
+    parser.add_argument(
+        "--headless",
+        action="store_true",
+        help="Use M2 headless strict comparison (exempts RDP FB/Z-buffer RDRAM regions)",
+    )
     args = parser.parse_args()
     if not args.binary or not args.workdir:
         parser.error("supply --binary and --workdir or set HM64SW_ORACLE_BINARY and HM64SW_ORACLE_WORKDIR")
@@ -215,7 +220,10 @@ def main():
                 fixture = args.compare / actual.name
                 if not fixture.is_file():
                     fixture = fixture.with_suffix(fixture.suffix + ".gz")
-                status = compare_traces.main([str(fixture), str(actual)])
+                cmp_args = [str(fixture), str(actual)]
+                if args.headless:
+                    cmp_args.append("--headless")
+                status = compare_traces.main(cmp_args)
                 if status:
                     return status
         return 0
